@@ -301,6 +301,7 @@ export default class evList {
 
     this.events[5][8] = [[
       ['روز بزرگداشت شیخ شهاب‌الدین سهروردی (شیخ اشراق)', false, 0],
+      ['روز زنجان', false, 0],
     ], false];
 
     this.events[5][9] = [[
@@ -326,7 +327,7 @@ export default class evList {
     ], false];
 
     this.events[5][17] = [[
-      ['روز خبرنگار', false, 0],
+      ['سالروز شهادت محمود صارمی - روز خبرنگار', false, 0],
     ], false];
 
     this.events[5][18] = [[
@@ -410,6 +411,7 @@ export default class evList {
       ['روز بزرگداشت ابوریحان بیرونی', false, 0],
       ['روز علوم پایه (همزمان با روز تولد ابوریحان بیرونی)', false, 0],
       ['روز مردم‌شناسی', false, 0],
+      ['روز حرکت‌های جهادی و امداد مردمی - سالروز زلزله‌ی فردوس (۱۳۴۷ ه‍.ش)', false, 0],
     ], false];
 
     this.events[6][14] = [[
@@ -667,6 +669,7 @@ export default class evList {
     this.events[10][17] = [[
       ['اجرای طرح استعماری حذف حجاب (کشف حجاب) به دست رضاخان دیکتاتور (۱۳۱۴ ه‍.ش)', false, 0],
       ['روز بزرگداشت خواجوی کرمانی', false, 0],
+      ['روز کرمان', false, 0],
     ], false];
 
     this.events[10][19] = [[
@@ -695,6 +698,10 @@ export default class evList {
 
     this.events[10][29] = [[
       ['روز غزه', false, 0],
+    ], false];
+
+    this.events[11][1] = [[
+      ['روز بزرگداشت خاقانی شروانی', false, 0],
     ], false];
 
     this.events[11][6] = [[
