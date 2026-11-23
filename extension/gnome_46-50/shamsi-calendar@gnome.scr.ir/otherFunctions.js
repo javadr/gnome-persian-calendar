@@ -1,3 +1,13 @@
+import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
+
+// Lucide icon (icons/<name>.svg) as a GIcon, stroke recolored since shell can't theme non-symbolic SVGs
+export const lucide = (name, color = '#eeeeee') => {
+  const path = GLib.build_filenamev([Gio.File.new_for_uri(import.meta.url).get_parent().get_path(), 'icons', name + '.svg']);
+  const svg = new TextDecoder().decode(GLib.file_get_contents(path)[1]).replace(/currentColor/g, color);
+  return new Gio.BytesIcon({ bytes: new GLib.Bytes(new TextEncoder().encode(svg)) });
+};
+
 export const Str = {
 
   numbersFormat: (str, out = 'fa') => {

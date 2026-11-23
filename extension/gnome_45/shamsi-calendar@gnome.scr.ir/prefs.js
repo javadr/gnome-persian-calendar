@@ -5,7 +5,7 @@ import Gdk from 'gi://Gdk';
 import GObject from 'gi://GObject';
 import { ExtensionPreferences } from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
-import { Str, getPrayTimeSetting } from './otherFunctions.js';
+import { Str, getPrayTimeSetting, lucide } from './otherFunctions.js';
 import PrayTimes from './PrayTimes.js';
 import * as Tarikh from './Tarikh.js';
 import * as Cities from './cities.js';
@@ -1437,7 +1437,7 @@ class App extends Adw.PreferencesPage {
 
   btnIconLabel(btn, label = '') {
     let boxH = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL });
-    boxH.append(new Gtk.Image({ icon_name: (label === '') ? 'folder' : 'audio-x-generic' }));
+    boxH.append(new Gtk.Image({ gicon: lucide((label === '') ? 'folder' : 'music', '#888888') }));
     boxH.append(new Gtk.Label({ label: ' ' + ((label === '') ? 'انتخاب' : label) + ' ' }));
     btn.set_child(boxH);
   }

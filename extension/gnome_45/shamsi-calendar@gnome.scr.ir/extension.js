@@ -11,7 +11,7 @@ import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import * as MessageTray from 'resource:///org/gnome/shell/ui/messageTray.js';
 
-import { Str, getPrayTimeSetting } from './otherFunctions.js';
+import { Str, getPrayTimeSetting, lucide } from './otherFunctions.js';
 import PrayTimes from './PrayTimes.js';
 import * as Tarikh from './Tarikh.js';
 import * as Calendar from './calendar.js';
@@ -158,7 +158,7 @@ const Indicator = GObject.registerClass(
 
       // Add preferences button
       let icon = new St.Icon({
-        icon_name: 'emblem-system-symbolic',
+        gicon: lucide('settings', '#3af'),
         icon_size: 25,
         style: 'color: #3af'
       });
@@ -177,7 +177,7 @@ const Indicator = GObject.registerClass(
 
       // Add Nowrooz button
       icon = new St.Icon({
-        icon_name: 'emblem-favorite-symbolic',
+        gicon: lucide('star', '#c55'),
         icon_size: 25,
         style: 'color: #c55'
       });
@@ -218,7 +218,7 @@ const Indicator = GObject.registerClass(
 
 
       let icon4 = new St.Icon({
-        icon_name: 'night-light-symbolic',
+        gicon: lucide('moon', '#c60'),
         icon_size: 25,
         style: 'color: #c60'
       });
@@ -238,7 +238,7 @@ const Indicator = GObject.registerClass(
 
 
       let icon3 = new St.Icon({
-        icon_name: 'view-refresh-symbolic',
+        gicon: lucide('refresh-cw', '#0c9'),
         icon_size: 25,
         style: 'color: #0c9'
       });

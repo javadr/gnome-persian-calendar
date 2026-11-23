@@ -2,7 +2,7 @@ import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 import Pango from 'gi://Pango';
 
-import { Str, getPrayTimeSetting } from './otherFunctions.js';
+import { Str, getPrayTimeSetting, lucide } from './otherFunctions.js';
 import PrayTimes from './PrayTimes.js';
 import * as Tarikh from './Tarikh.js';
 import * as Events from './Events.js';
@@ -54,12 +54,13 @@ export class Calendar {
     let rightButton = null;
     let icon = null;
     let style = 'shcalendar-top-button shcalendar-top-button' + this.themeID;
+    const iconColor = this.themeID === '-thm1' ? '#2c2c2c' : '#eeeeee';
     if (this._rtl) {
-      icon = new St.Icon({ icon_name: 'go-last-symbolic' });
+      icon = new St.Icon({ gicon: lucide('chevrons-right', iconColor) });
       rightButton = new St.Button({ style_class: style, child: icon });
       rightButton.connect('clicked', this._onPrevYearButtonClicked);
     } else {
-      icon = new St.Icon({ icon_name: 'go-first-symbolic' });
+      icon = new St.Icon({ gicon: lucide('chevrons-left', iconColor) });
       rightButton = new St.Button({ style_class: style, child: icon });
       rightButton.connect('clicked', this._onNextYearButtonClicked);
     }
@@ -67,11 +68,11 @@ export class Calendar {
     this._topBox.add(rightButton);
 
     if (this._rtl) {
-      icon = new St.Icon({ icon_name: 'go-next-symbolic' });
+      icon = new St.Icon({ gicon: lucide('chevron-right', iconColor) });
       rightButton = new St.Button({ style_class: style, child: icon });
       rightButton.connect('clicked', this._onPrevMonthButtonClicked);
     } else {
-      icon = new St.Icon({ icon_name: 'go-previous-symbolic' });
+      icon = new St.Icon({ gicon: lucide('chevron-left', iconColor) });
       rightButton = new St.Button({ style_class: style, child: icon });
       rightButton.connect('clicked', this._onNextMonthButtonClicked);
     }
@@ -87,11 +88,11 @@ export class Calendar {
 
     let leftButton = null;
     if (this._rtl) {
-      icon = new St.Icon({ icon_name: 'go-previous-symbolic' });
+      icon = new St.Icon({ gicon: lucide('chevron-left', iconColor) });
       leftButton = new St.Button({ style_class: style, child: icon });
       leftButton.connect('clicked', this._onNextMonthButtonClicked);
     } else {
-      icon = new St.Icon({ icon_name: 'go-next-symbolic' });
+      icon = new St.Icon({ gicon: lucide('chevron-right', iconColor) });
       leftButton = new St.Button({ style_class: style, child: icon });
       leftButton.connect('clicked', this._onPrevMonthButtonClicked);
     }
@@ -99,11 +100,11 @@ export class Calendar {
     this._topBox.add(leftButton);
 
     if (this._rtl) {
-      icon = new St.Icon({ icon_name: 'go-first-symbolic' });
+      icon = new St.Icon({ gicon: lucide('chevrons-left', iconColor) });
       leftButton = new St.Button({ style_class: style, child: icon });
       leftButton.connect('clicked', this._onNextYearButtonClicked);
     } else {
-      icon = new St.Icon({ icon_name: 'go-last-symbolic' });
+      icon = new St.Icon({ gicon: lucide('chevrons-right', iconColor) });
       leftButton = new St.Button({ style_class: style, child: icon });
       leftButton.connect('clicked', this._onPrevYearButtonClicked);
     }

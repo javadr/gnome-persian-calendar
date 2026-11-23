@@ -4,7 +4,7 @@ import Gio from 'gi://Gio';
 import Gdk from 'gi://Gdk';
 import { ExtensionPreferences } from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
-import { Str, getPrayTimeSetting } from './otherFunctions.js';
+import { Str, getPrayTimeSetting, lucide } from './otherFunctions.js';
 import PrayTimes from './PrayTimes.js';
 import * as Tarikh from './Tarikh.js';
 import * as Cities from './cities.js';
@@ -97,15 +97,17 @@ class App {
     this._combo(g, 'default-tab', 'زبانه‌ی فعّال پیشفرض', [['events', 'مناسبت‌ها'], ['prayTimes', 'اوقات شرعی'], ['dateConvert', 'تبدیل تاریخ']]);
     this._switch(g, 'bottom-bar-text', 'نوار پایین پنجره', 'نمایش برخی موارد و متون خاص در پایین پنجره تقویم');
 
+    g = this._group(page.window, 'تقویم‌های جدول');
     [
       ['persian', 'هجری شمسی'],
       ['islamic', 'هجری قمری'],
       ['gregorian', 'میلادی'],
     ].forEach(([cal, title]) => {
-      g = this._group(page.window, title);
-      this._switch(g, cal + '-display', 'نمایش در جدول');
-      const fmt = this._combo(g, cal + '-display-format', 'قالب', formatItems(cal));
-      this.schema.bind(cal + '-display', fmt, 'sensitive', Gio.SettingsBindFlags.GET);
+      const exp = new Adw.ExpanderRow({ title, show_enable_switch: true });
+      this.schema.bind(cal + '-display', exp, 'enable-expansion', Gio.SettingsBindFlags.DEFAULT);
+      g.add(exp);
+      const grp = { add: (row) => exp.add_row(row) };
+      this._combo(grp, cal + '-display-format', 'قالب', formatItems(cal));
     });
 
     // ───────── Events ─────────
@@ -732,7 +734,7 @@ class App {
       ['کد منبع', 'https://github.com/scr-ir/gnome-shamsi-calendar/'],
     ].forEach(([title, url]) => {
       const row = new Adw.ActionRow({ title, subtitle: url, use_markup: false, activatable: true });
-      row.add_suffix(new Gtk.Image({ icon_name: 'adw-external-link-symbolic' }));
+      row.add_suffix(new Gtk.Image({ gicon: lucide('external-link', '#888888') }));
       row.connect('activated', () => Gtk.show_uri(window, url, Gdk.CURRENT_TIME));
       g.add(row);
     });
@@ -875,7 +877,7 @@ class App {
 
   btnIconLabel(btn, label = '') {
     let boxH = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL });
-    boxH.append(new Gtk.Image({ icon_name: (label === '') ? 'folder' : 'audio-x-generic' }));
+    boxH.append(new Gtk.Image({ gicon: lucide((label === '') ? 'folder' : 'music', '#888888') }));
     boxH.append(new Gtk.Label({ label: ' ' + ((label === '') ? 'انتخاب' : label) + ' ' }));
     btn.set_child(boxH);
   }
