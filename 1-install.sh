@@ -14,18 +14,6 @@ then
 elif [ "`echo "${gnomeVersion} >= 45" | bc`" -eq 1 -a "`echo "${gnomeVersion} < 46" | bc`" -eq 1 ]
 then
 	dirName="gnome_45"
-elif [ "`echo "${gnomeVersion} >= 3.36" | bc`" -eq 1 -a "`echo "${gnomeVersion} < 45" | bc`" -eq 1 ]
-then
-	dirName="gnome_3.36-44"
-elif [ "`echo "${gnomeVersion} >= 3.28" | bc`" -eq 1 -a "`echo "${gnomeVersion} < 3.36" | bc`" -eq 1 ]
-then
-	dirName="gnome_3.28-3.34"
-elif [ "`echo "${gnomeVersion} >= 3.24" | bc`" -eq 1 -a "`echo "${gnomeVersion} < 3.28" | bc`" -eq 1 ]
-then
-	dirName="gnome_3.24-3.26"
-elif [ "`echo "${gnomeVersion} >= 3.20" | bc`" -eq 1 -a "`echo "${gnomeVersion} < 3.24" | bc`" -eq 1 ]
-then
-	dirName="gnome_3.20-3.22"
 else
 	echo "Gnome $gnomeVersion is not supported! Please update the extension"
 fi
@@ -46,11 +34,7 @@ then
     mkdir -p $extDir && cp -r ./* $extDir
     
     ## Install Fonts:
-    # GNOME 3.20-3.34 (shell-script era) uses ~/.fonts; 3.36+ uses the XDG path.
-    case "$dirName" in
-        gnome_3.20-3.22|gnome_3.24-3.26|gnome_3.28-3.34) fontsRoot=$HOME/.fonts ;;
-        *) fontsRoot=$HOME/.local/share/fonts ;;
-    esac
+    fontsRoot=$HOME/.local/share/fonts
     extFontDir=$fontsRoot/$extFontsDirName/
     rm -rf $HOME/.fonts/$extFontsDirName $HOME/.local/share/fonts/$extFontsDirName $HOME/.local/share/fonts/shamsiCalendarFonts
     if [ -d ./fonts ]; then mkdir -p $extFontDir && cp -r ./fonts/* $extFontDir; fi
