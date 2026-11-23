@@ -2,7 +2,6 @@ import Adw from 'gi://Adw';
 import Gtk from 'gi://Gtk';
 import Gio from 'gi://Gio';
 import Gdk from 'gi://Gdk';
-import GObject from 'gi://GObject';
 import { ExtensionPreferences } from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
 import { Str, getPrayTimeSetting } from './otherFunctions.js';
@@ -13,556 +12,176 @@ import * as sound from './sound.js';
 
 export default class ShamsiCalendarPreferences extends ExtensionPreferences {
   fillPreferencesWindow(window) {
-    window.set_default_size(680, 570);
+    // The UI is Persian: lay everything out right-to-left whatever the system locale is.
+    Gtk.Widget.set_default_direction(Gtk.TextDirection.RTL);
+    window.set_default_size(680, 640);
+    window.set_search_enabled(true);
     new App(window, this.getSettings(), this.path);
   }
 }
 
-class App extends Adw.PreferencesPage {
-  static {
-    GObject.registerClass(this);
-  }
+// Settings keys of each page, used by the reset buttons.
+const PAGE_KEYS = {
+  bar: ['widget-format', 'widget-position', 'pray-time-color', 'holiday-color', 'not-holiday-color', 'custom-color', 'startup-notification'],
+  window: ['window-position', 'dark-theme-id', 'light-theme-id', 'default-tab', 'bottom-bar-text',
+    'persian-display-format', 'persian-display', 'islamic-display-format', 'islamic-display',
+    'gregorian-display-format', 'gregorian-display'],
+  events: ['show-persian-events', 'show-islamic-events', 'show-gregorian-events', 'show-old-events'],
+  week: ['week-start', 'none-work-0', 'none-work-1', 'none-work-2', 'none-work-3', 'none-work-4', 'none-work-5', 'none-work-6',
+    'reverse-direction', 'rotaton-to-vertical', 'show-week-number'],
+  pray: ['praytime-calc-method-main', 'praytime-calc-method-ehtiyat', 'praytime-ehtiyat-show', 'praytime-lat', 'praytime-lng',
+    'praytime-city', 'praytime-state', 'praytime-play-and-notify'],
+};
 
+class App {
   constructor(window, schema, path) {
-    super();
+    this.window = window;
     this.schema = schema;
     this.el = {};
     this.NewPrayTimes = new PrayTimes();
-    let _dateObj = new Tarikh.TarikhObject();
-    let sensitiveFunc, hbox;
+    const _dateObj = new Tarikh.TarikhObject();
+    let sensitiveFunc;
 
     const showFormats = [
-      '%WW',
-      '%d',
-      '%d %MM',
-      '%WW %d',
-      '%WW %d %MM',
-      '%WW %d %MM %Y',
-      '%WW %d %MM %y',
-      '%WW %d / %MM / %Y',
-      '%WW %d / %m / %Y',
-      '%WW %d / %MM / %y',
-      '%WW %d / %m / %y',
-      '%d / %MM / %Y',
-      '%d / %MM / %y',
-      '%d %MM %Y',
-      '%d %MM %y',
-      '%WW %d / %m / %Y (%MM)',
-      '%d / %m / %Y (%MM)',
+      '%WW', '%d', '%d %MM', '%WW %d', '%WW %d %MM', '%WW %d %MM %Y', '%WW %d %MM %y',
+      '%WW %d / %MM / %Y', '%WW %d / %m / %Y', '%WW %d / %MM / %y', '%WW %d / %m / %y',
+      '%d / %MM / %Y', '%d / %MM / %y', '%d %MM %Y', '%d %MM %y',
+      '%WW %d / %m / %Y (%MM)', '%d / %m / %Y (%MM)',
     ];
+    // [id, preview of today] pairs for a date-format combo
+    const formatItems = (calendar) => showFormats.map((f) => {
+      const text = Str.dateStrFormat(f, _dateObj[calendar + 'Day'], _dateObj[calendar + 'Month'], _dateObj[calendar + 'Year'], _dateObj.dayOfWeek, calendar);
+      return [f, calendar === 'gregorian' ? text : Str.numbersFormat(text)];
+    });
 
     // icons list: https://github.com/StorageB/icons/blob/main/GNOME48Adwaita/icons.md
+    const page = {};
     [
-      ['vbox1', 'ابزارک نوار', 'user-home-symbolic'],
-      ['vbox2', 'پنجره تقویم', 'preferences-desktop-appearance-symbolic'],
-      ['vbox3', 'مناسبت‌ها', 'view-list-symbolic'],
-      ['vbox4', 'هفته', 'x-office-calendar-symbolic'],
-      ['vbox5', 'اوقات شرعی', 'audio-speakers-symbolic'],
-      ['vbox6', 'بازنشانی', 'view-refresh-symbolic'],
-      ['vbox7', 'درباره', 'help-about-symbolic'],
-    ].forEach((v) => {
-      this['page' + v[0]] = new Adw.PreferencesPage({
-        title: v[1],
-        icon_name: v[2],
-      });
-      window.add(this['page' + v[0]]);
-
-      this['group' + v[0]] = new Adw.PreferencesGroup({
-        //title: 'تنظیمات ' + v[1],
-        //description: 'ــــــــ',
-      });
-      this['page' + v[0]].add(this['group' + v[0]]);
-
-      this[v[0]] = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 6, halign: Gtk.Align.CENTER, margin_top: 14, margin_bottom: 14, margin_start: 14, margin_end: 14 });
-      this['group' + v[0]].add(this[v[0]]);
+      ['bar', 'ابزارک نوار', 'user-home-symbolic'],
+      ['window', 'پنجره تقویم', 'preferences-desktop-appearance-symbolic'],
+      ['events', 'مناسبت‌ها', 'view-list-symbolic'],
+      ['week', 'هفته', 'x-office-calendar-symbolic'],
+      ['pray', 'اوقات شرعی', 'audio-speakers-symbolic'],
+      ['reset', 'بازنشانی', 'view-refresh-symbolic'],
+      ['about', 'درباره', 'help-about-symbolic'],
+    ].forEach(([id, title, icon]) => {
+      page[id] = new Adw.PreferencesPage({ title, icon_name: icon });
+      window.add(page[id]);
     });
 
+    // ───────── Top bar widget ─────────
+    let g = this._group(page.bar, 'ابزارک تاریخ', 'متن نمایشی تاریخ در نوار اصلی گنوم');
+    this._combo(g, 'widget-position', 'موقعیت ابزارک', [['right', 'سمت راست'], ['center', 'وسط نوار'], ['left', 'سمت چپ']]);
+    this._combo(g, 'widget-format', 'قالب متن', formatItems('persian'));
+    this._switch(g, 'startup-notification', 'اعلان هنگام راه‌اندازی', 'همیشه یک اعلان متنی هنگام ورود به میزکار یا بازنشانی افزونه نمایش داده شود');
 
-
-
-
-
-
-
-
-
-    // Top bar Panel
-    this.vbox1.append(new Gtk.Label({ label: 'تنظیم متن نمایشی ابزارک تاریخ در تابلوی نوار اصلی گنوم:\n' }));
-
-    this.el['widget-position'] = new Gtk.ComboBoxText();
-    this.el['widget-position'].append('right', 'سمت راست');
-    this.el['widget-position'].append('center', 'وسط نوار');
-    this.el['widget-position'].append('left', 'سمت چپ');
-    this.el['widget-position'].set_active(this.schema.get_string('widget-position'));
-    this.schema.bind('widget-position', this.el['widget-position'], 'active-id', Gio.SettingsBindFlags.DEFAULT);
-
-
-    this.el['custom-color'] = new Gtk.CheckButton({ label: 'رنگ سفارشی متن' });
-    this.schema.bind('custom-color', this.el['custom-color'], 'active', Gio.SettingsBindFlags.DEFAULT);
-
-    let colorsGrid = new Gtk.Box({
-      orientation: Gtk.Orientation.HORIZONTAL,
-      spacing: 3
+    g = this._group(page.bar, 'رنگ متن');
+    this._switch(g, 'custom-color', 'رنگ سفارشی متن');
+    [
+      ['pray-time-color', 'هنگام اوقات شرعی'],
+      ['holiday-color', 'روز تعطیل'],
+      ['not-holiday-color', 'روز عادی'],
+    ].forEach(([key, title]) => {
+      const row = this._color(g, key, title);
+      this.schema.bind('custom-color', row, 'sensitive', Gio.SettingsBindFlags.GET);
     });
 
-    this.el['pray-time-color'] = Gtk.ColorButton.new_with_rgba(this.getColorByHexadecimal(this.schema.get_string('pray-time-color')));
-    this.el['pray-time-color'].set_modal(true);
-    this.el['pray-time-color'].connect('color-set', (function (innerColor) {
-      this.schema.set_string('pray-time-color', this.getHexadecimalByColor(innerColor.get_rgba()));
-    }).bind(this));
-
-    this.el['holiday-color'] = Gtk.ColorButton.new_with_rgba(this.getColorByHexadecimal(this.schema.get_string('holiday-color')));
-    this.el['holiday-color'].set_modal(true);
-    this.el['holiday-color'].connect('color-set', (function (innerColor) {
-      this.schema.set_string('holiday-color', this.getHexadecimalByColor(innerColor.get_rgba()));
-    }).bind(this));
-
-    this.el['not-holiday-color'] = Gtk.ColorButton.new_with_rgba(this.getColorByHexadecimal(this.schema.get_string('not-holiday-color')));
-    this.el['not-holiday-color'].set_modal(true);
-    this.el['not-holiday-color'].connect('color-set', (function (innerColor) {
-      this.schema.set_string('not-holiday-color', this.getHexadecimalByColor(innerColor.get_rgba()));
-    }).bind(this));
-
-    colorsGrid.append(this.el['pray-time-color']);
-    colorsGrid.append(new Gtk.Label({ label: ' هنگام اوقات شرعی:' }));
-    colorsGrid.append(this.el['holiday-color']);
-    colorsGrid.append(new Gtk.Label({ label: ' روز تعطیل:' }));
-    colorsGrid.append(this.el['not-holiday-color']);
-    colorsGrid.append(new Gtk.Label({ label: ' روز عادی:' }));
-
-    sensitiveFunc = () => {
-      let els = ['pray-time-color', 'not-holiday-color', 'holiday-color'];
-      let active = this.schema.get_boolean('custom-color');
-      els.forEach((el) => this.el[el].set_sensitive(active));
-    }
-    sensitiveFunc();
-    this.schema.connect('changed::custom-color', sensitiveFunc);
-
-
-
-    this.el['widget-format'] = new Gtk.ComboBoxText();
-    for (let showFormat of showFormats) this.el['widget-format'].append(
-      showFormat,
-      Str.numbersFormat(
-        Str.dateStrFormat(
-          showFormat,
-          _dateObj.persianDay,
-          _dateObj.persianMonth,
-          _dateObj.persianYear,
-          _dateObj.dayOfWeek,
-          'persian'
-        )
-      )
-    );
-    this.el['widget-format'].set_active(this.schema.get_string('widget-format'));
-    this.schema.bind('widget-format', this.el['widget-format'], 'active-id', Gio.SettingsBindFlags.DEFAULT);
-
-    hbox = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL, spacing: 6 });
-    hbox.append(this.el['widget-format']);
-    hbox.append(new Gtk.Label({ label: '      قالب: ' }));
-    hbox.append(this.el['widget-position']);
-    hbox.append(new Gtk.Label({ label: 'موقعیت ابزارک تاریخ: ' }));
-    this.vbox1.append(hbox);
-
-    this.vbox1.append(new Gtk.Label({ label: '' }));
-
-    hbox = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL, spacing: 6 });
-    hbox.append(colorsGrid);
-    hbox.append(this.el['custom-color']);
-    this.vbox1.append(hbox);
-
-
-
-    this.vbox1.append(new Gtk.Separator({ orientation: Gtk.Orientation.HORIZONTAL, margin_top: 32, margin_bottom: 8 }));
-
-
-    this.el['startup-notification'] = new Gtk.CheckButton({ label: 'همیشه یک اعلان متنی هنگام راه‌اندازی (هنگام ورود به میزکار یا بازنشانی افزونه)' });
-    this.vbox1.append(this.el['startup-notification']);
-    this.schema.bind('startup-notification', this.el['startup-notification'], 'active', Gio.SettingsBindFlags.DEFAULT);
-
-
-    // FONT
-    /* item = new Gtk.CheckButton({label: 'Use custom font'})
-    this.vbox1.append(item)
-    this.schema.bind('custom-font', item, 'active', Gio.SettingsBindFlags.DEFAULT);
-   
-    label = new Gtk.Label({label: "Font: "});
-    let font = new Gtk.FontButton();
-    font.set_show_size(false);
-    font.set_show_style(false);
-   
-    let _actor = new Gtk.Box({orientation: Gtk.Orientation.HORIZONTAL, spacing: 0});
-    _actor.add(label);
-    _actor.add(font);
-    font.set_font_name(this.schema.get_string(font-name));
-   
-    this.vbox1.append(_actor);
-    font.connect('font-set', function(font){
-    this.schema.set_string(font-name, font.get_font_name());
-    });*/
-
-
-
-
-
-
-
-
-
-
-    // View Window, Dates format
-    this.vbox2.append(new Gtk.Label({ label: 'قالب پنجره تقویم:\n' }));
-
-    let themes = {
-      0: "خاکستری",
-      1: "سفید"
-    };
-    this.el['dark-theme-id'] = new Gtk.ComboBoxText();
-    this.el['light-theme-id'] = new Gtk.ComboBoxText();
-    for (let i in themes) {
-      this.el['dark-theme-id'].append(i, themes[i]);
-      this.el['light-theme-id'].append(i, themes[i]);
-    }
-    this.el['dark-theme-id'].set_active(this.schema.get_int('dark-theme-id'));
-    this.el['light-theme-id'].set_active(this.schema.get_int('light-theme-id'));
-    this.schema.bind('dark-theme-id', this.el['dark-theme-id'], 'active', Gio.SettingsBindFlags.DEFAULT);
-    this.schema.bind('light-theme-id', this.el['light-theme-id'], 'active', Gio.SettingsBindFlags.DEFAULT);
-    hbox = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL, spacing: 0 });
-    hbox.append(this.el['dark-theme-id']);
-    hbox.append(new Gtk.Label({ label: '        در حالت تاریک: ' }));
-    hbox.append(this.el['light-theme-id']);
-    hbox.append(new Gtk.Label({ label: 'در حالت روشن: ' }));
-
-    this.vbox2.append(hbox);
-
-
-    this.vbox2.append(new Gtk.Separator({ orientation: Gtk.Orientation.HORIZONTAL, margin_top: 8, margin_bottom: 8 }));
-
-
-    hbox = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL, spacing: 0 });
-
-    let tabs = {
-      events: "مناسبت‌ها",
-      prayTimes: "اوقات شرعی",
-      dateConvert: "تبدیل تاریخ"
-    };
-    this.el['default-tab'] = new Gtk.ComboBoxText();
-    for (let i in tabs) this.el['default-tab'].append(i, tabs[i]);
-    this.el['default-tab'].set_active(this.schema.get_string('default-tab'));
-    this.schema.bind('default-tab', this.el['default-tab'], 'active-id', Gio.SettingsBindFlags.DEFAULT);
-    hbox = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL, spacing: 0 });
-    hbox.append(new Gtk.Label({ label: '' }));
-    hbox.append(this.el['default-tab']);
-    hbox.append(new Gtk.Label({ label: '     زبانه‌ی فعّال پیشفرض: ' }));
-
-    this.el['window-position'] = new Gtk.ComboBoxText();
-    this.el['window-position'].append('right', 'سمت راست');
-    this.el['window-position'].append('center', 'وسط');
-    this.el['window-position'].append('left', 'سمت چپ');
-    this.el['window-position'].set_active(this.schema.get_string('window-position'));
-    this.schema.bind('window-position', this.el['window-position'], 'active-id', Gio.SettingsBindFlags.DEFAULT);
-    hbox.append(new Gtk.Label({ label: '' }));
-    hbox.append(this.el['window-position']);
-    hbox.append(new Gtk.Label({ label: 'مکان پنجره: ' }));
-
-    this.vbox2.append(hbox);
-
-    hbox = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL, spacing: 0 });
-
-    this.el['bottom-bar-text'] = new Gtk.CheckButton({ label: 'نمایش برخی موارد و متون خاص در پایین پنجره تقویم' });
-    this.schema.bind('bottom-bar-text', this.el['bottom-bar-text'], 'active', Gio.SettingsBindFlags.DEFAULT);
-    hbox.append(this.el['bottom-bar-text']);
-
-    this.vbox2.append(hbox);
-
-
-    this.vbox2.append(new Gtk.Separator({ orientation: Gtk.Orientation.HORIZONTAL, margin_top: 8, margin_bottom: 8 }));
-
-
-    this.vbox2.append(new Gtk.Label({ label: 'فعال بودن و نمایش تاریخ‌ها:\n' }));
-
-    this.el['persian-display'] = new Gtk.CheckButton({ label: 'هجری شمسی' });
-    this.schema.bind('persian-display', this.el['persian-display'], 'active', Gio.SettingsBindFlags.DEFAULT);
-    this.el['persian-display-format'] = new Gtk.ComboBoxText();
-    for (let showFormat of showFormats) this.el['persian-display-format'].append(
-      showFormat,
-      Str.numbersFormat(
-        Str.dateStrFormat(
-          showFormat,
-          _dateObj.persianDay,
-          _dateObj.persianMonth,
-          _dateObj.persianYear,
-          _dateObj.dayOfWeek,
-          'persian'
-        )
-      )
-    );
-    this.el['persian-display-format'].set_active(this.schema.get_string('persian-display-format'));
-    this.schema.bind('persian-display-format', this.el['persian-display-format'], 'active-id', Gio.SettingsBindFlags.DEFAULT);
-    sensitiveFunc = () => {
-      this.el['persian-display-format'].set_sensitive(this.schema.get_boolean('persian-display'));
-    }
-    sensitiveFunc();
-    this.schema.connect('changed::persian-display', sensitiveFunc);
-    hbox = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL, spacing: 0 });
-    hbox.append(new Gtk.Label({ label: '' }));
-    hbox.append(this.el['persian-display-format']);
-    hbox.append(new Gtk.Label({ label: '   قالب: ' }));
-    hbox.append(this.el['persian-display']);
-    this.vbox2.append(hbox);
-
-
-    // this.vbox2.append(new Gtk.Label({ label: '' }));
-
-
-    this.el['islamic-display'] = new Gtk.CheckButton({ label: 'هجری قمری' });
-    this.schema.bind('islamic-display', this.el['islamic-display'], 'active', Gio.SettingsBindFlags.DEFAULT);
-    this.el['islamic-display-format'] = new Gtk.ComboBoxText();
-    for (let showFormat of showFormats) this.el['islamic-display-format'].append(
-      showFormat,
-      Str.numbersFormat(
-        Str.dateStrFormat(
-          showFormat,
-          _dateObj.islamicDay,
-          _dateObj.islamicMonth,
-          _dateObj.islamicYear,
-          _dateObj.dayOfWeek,
-          'islamic'
-        )
-      )
-    );
-    this.el['islamic-display-format'].set_active(this.schema.get_string('islamic-display-format'));
-    this.schema.bind('islamic-display-format', this.el['islamic-display-format'], 'active-id', Gio.SettingsBindFlags.DEFAULT);
-    sensitiveFunc = () => {
-      this.el['islamic-display-format'].set_sensitive(this.schema.get_boolean('islamic-display'));
-    }
-    sensitiveFunc();
-    this.schema.connect('changed::islamic-display', sensitiveFunc);
-    hbox = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL, spacing: 0 });
-    hbox.append(new Gtk.Label({ label: '' }));
-    hbox.append(this.el['islamic-display-format']);
-    hbox.append(new Gtk.Label({ label: '   قالب: ' }));
-    hbox.append(this.el['islamic-display']);
-    this.vbox2.append(hbox);
-
-
-    // this.vbox2.append(new Gtk.Label({ label: '' }));
-
-
-    this.el['gregorian-display'] = new Gtk.CheckButton({ label: 'میلادی' });
-    this.schema.bind('gregorian-display', this.el['gregorian-display'], 'active', Gio.SettingsBindFlags.DEFAULT);
-    this.el['gregorian-display-format'] = new Gtk.ComboBoxText();
-    for (let showFormat of showFormats) this.el['gregorian-display-format'].append(
-      showFormat,
-      // Str.numbersFormat(
-      Str.dateStrFormat(
-        showFormat,
-        _dateObj.gregorianDay,
-        _dateObj.gregorianMonth,
-        _dateObj.gregorianYear,
-        _dateObj.dayOfWeek,
-        'gregorian'
-      )
-      // )
-    );
-    this.el['gregorian-display-format'].set_active(this.schema.get_string('gregorian-display-format'));
-    this.schema.bind('gregorian-display-format', this.el['gregorian-display-format'], 'active-id', Gio.SettingsBindFlags.DEFAULT);
-    sensitiveFunc = () => {
-      this.el['gregorian-display-format'].set_sensitive(this.schema.get_boolean('gregorian-display'));
-    }
-    sensitiveFunc();
-    this.schema.connect('changed::gregorian-display', sensitiveFunc);
-    hbox = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL, spacing: 0 });
-    hbox.append(new Gtk.Label({ label: '' }));
-    hbox.append(this.el['gregorian-display-format']);
-    hbox.append(new Gtk.Label({ label: '   قالب: ' }));
-    hbox.append(this.el['gregorian-display']);
-    this.vbox2.append(hbox);
-
-
-
-
-
-
-
-
-
-
-    // EVENTS
-    this.vbox3.append(new Gtk.Label({
-      label: 'تنظیمات نمایش مناسبت‌ها:\n<span size="x-small">(مناسبت‌های رسمی و غیر رسمی قابل نمایش)</span>',
-      use_markup: true
-    }));
-
-    this.vbox3.append(new Gtk.Separator({ orientation: Gtk.Orientation.HORIZONTAL, margin_top: 8, margin_bottom: 8 }));
-
-    this.el['show-persian-events'] = new Gtk.CheckButton({ label: 'مناسبت‌های رسمی کشور: هجری‌شمسی' });
-    this.vbox3.append(this.el['show-persian-events']);
-    this.schema.bind('show-persian-events', this.el['show-persian-events'], 'active', Gio.SettingsBindFlags.DEFAULT);
-
-    this.el['show-islamic-events'] = new Gtk.CheckButton({ label: 'مناسبت‌های رسمی کشور: هجری‌قمری' });
-    this.vbox3.append(this.el['show-islamic-events']);
-    this.schema.bind('show-islamic-events', this.el['show-islamic-events'], 'active', Gio.SettingsBindFlags.DEFAULT);
-
-    this.el['show-gregorian-events'] = new Gtk.CheckButton({ label: 'مناسبت‌های رسمی کشور: میلادی (جهانی)' });
-    this.vbox3.append(this.el['show-gregorian-events']);
-    this.schema.bind('show-gregorian-events', this.el['show-gregorian-events'], 'active', Gio.SettingsBindFlags.DEFAULT);
-
-    this.el['show-old-events'] = new Gtk.CheckButton({ label: 'مناسبت‌های غیر رسمی در ایران باستان' });
-    this.vbox3.append(this.el['show-old-events']);
-    this.schema.bind('show-old-events', this.el['show-old-events'], 'active', Gio.SettingsBindFlags.DEFAULT);
-
-
-
-
-
-
-
-
-    // WEEK
-    this.vbox4.append(new Gtk.Label({ label: 'تنظیمات روزهای هفته\n\n' }));
-
-    this.el['week-start'] = new Gtk.ComboBoxText();
-    this.el['week-start'].append('0', 'شنبه');
-    this.el['week-start'].append('1', 'یک‌شنبه');
-    this.el['week-start'].append('2', 'دوشنبه');
-    this.el['week-start'].append('3', 'سه‌شنبه');
-    this.el['week-start'].append('4', 'چهارشنبه');
-    this.el['week-start'].append('5', 'پنج‌شنبه');
-    this.el['week-start'].append('6', 'جمعه');
-    this.el['week-start'].set_active(this.schema.get_string('week-start'));
-    this.schema.bind('week-start', this.el['week-start'], 'active-id', Gio.SettingsBindFlags.DEFAULT);
-    hbox = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL, spacing: 0 });
-    hbox.append(new Gtk.Label({ label: '' }));
-    hbox.append(new Gtk.Label({ label: '' }));
-    hbox.append(this.el['week-start']);
-    hbox.append(new Gtk.Label({ label: 'آغاز هفته: ' }));
-    this.vbox4.append(hbox);
-
-
-    this.vbox4.append(new Gtk.Separator({ orientation: Gtk.Orientation.HORIZONTAL, margin_top: 8, margin_bottom: 8 }));
-
-
-    this.vbox4.append(new Gtk.Label({
-      label: 'روزهای تعطیل در هفته:',
-      use_markup: true
-    }));
-
-    this.el['none-work-0'] = new Gtk.CheckButton({ label: 'شنبه' });
-    this.schema.bind('none-work-0', this.el['none-work-0'], 'active', Gio.SettingsBindFlags.DEFAULT);
-
-    this.el['none-work-1'] = new Gtk.CheckButton({ label: 'یک‌شنبه' });
-    this.schema.bind('none-work-1', this.el['none-work-1'], 'active', Gio.SettingsBindFlags.DEFAULT);
-
-    this.el['none-work-2'] = new Gtk.CheckButton({ label: 'دوشنبه' });
-    this.schema.bind('none-work-2', this.el['none-work-2'], 'active', Gio.SettingsBindFlags.DEFAULT);
-
-    this.el['none-work-3'] = new Gtk.CheckButton({ label: 'سه‌شنبه' });
-    this.schema.bind('none-work-3', this.el['none-work-3'], 'active', Gio.SettingsBindFlags.DEFAULT);
-
-    this.el['none-work-4'] = new Gtk.CheckButton({ label: 'چهارشنبه' });
-    this.schema.bind('none-work-4', this.el['none-work-4'], 'active', Gio.SettingsBindFlags.DEFAULT);
-
-    this.el['none-work-5'] = new Gtk.CheckButton({ label: 'پنج‌شنبه' });
-    this.schema.bind('none-work-5', this.el['none-work-5'], 'active', Gio.SettingsBindFlags.DEFAULT);
-
-    this.el['none-work-6'] = new Gtk.CheckButton({ label: 'جمعه' });
-    this.schema.bind('none-work-6', this.el['none-work-6'], 'active', Gio.SettingsBindFlags.DEFAULT);
-
-    hbox = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL, spacing: 0 });
-    hbox.append(new Gtk.Label({ label: '' }));
-    hbox.append(this.el['none-work-6']);
-    hbox.append(this.el['none-work-5']);
-    hbox.append(this.el['none-work-4']);
-    hbox.append(this.el['none-work-3']);
-    hbox.append(this.el['none-work-2']);
-    hbox.append(this.el['none-work-1']);
-    hbox.append(this.el['none-work-0']);
-    hbox.append(new Gtk.Label({ label: '' }));
-    this.vbox4.append(hbox);
-
-
-    this.vbox4.append(new Gtk.Separator({ orientation: Gtk.Orientation.HORIZONTAL, margin_top: 8, margin_bottom: 8 }));
-
-
-    hbox = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL, spacing: 0 });
-    this.el['reverse-direction'] = new Gtk.CheckButton({ label: 'ترتیب چیدمان برعکس' });
-    this.schema.bind('reverse-direction', this.el['reverse-direction'], 'active', Gio.SettingsBindFlags.DEFAULT);
-    hbox.append(this.el['reverse-direction']);
-    this.vbox4.append(hbox);
-
-    hbox = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL, spacing: 0 });
-    this.el['rotaton-to-vertical'] = new Gtk.CheckButton({ label: 'عمودی‌شدن جدول تقویم' });
-    this.schema.bind('rotaton-to-vertical', this.el['rotaton-to-vertical'], 'active', Gio.SettingsBindFlags.DEFAULT);
-    hbox.append(this.el['rotaton-to-vertical']);
-    this.vbox4.append(hbox);
-
-    hbox = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL, spacing: 0 });
-    this.el['show-week-number'] = new Gtk.CheckButton({ label: 'نمایش شماره هفته' });
-    this.schema.bind('show-week-number', this.el['show-week-number'], 'active', Gio.SettingsBindFlags.DEFAULT);
-    hbox.append(this.el['show-week-number']);
-    this.vbox4.append(hbox);
-
-
-
-
-
-
-
-
-
-
-    //PrayTimes
-    this.vbox5.append(new Gtk.Label({ label: 'تذکّر: حتماً نتایج نرم‌افزار را با اذان محلّی شهرتان مطابقت دهید و همیشه جوانب احتیاط را رعایت فرمایید!' }));
-
-
-    this.vbox5.append(new Gtk.Separator({ orientation: Gtk.Orientation.HORIZONTAL, margin_top: 8, margin_bottom: 8 }));
-
-
-    hbox = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL, spacing: 3, margin_top: 6 });
-    hbox.border_width = 3;
-
-    const soundsUri = /* '.local/share/gnome-shell/extensions/' + uuid */ path + '/' + sound.soundsDir + '/';
+    // ───────── Calendar window ─────────
+    g = this._group(page.window, 'ظاهر');
+    const themes = [[0, 'خاکستری'], [1, 'سفید']];
+    this._combo(g, 'dark-theme-id', 'قالب در حالت تاریک', themes, { type: 'int' });
+    this._combo(g, 'light-theme-id', 'قالب در حالت روشن', themes, { type: 'int' });
+
+    g = this._group(page.window, 'رفتار');
+    this._combo(g, 'window-position', 'مکان پنجره', [['right', 'سمت راست'], ['center', 'وسط'], ['left', 'سمت چپ']]);
+    this._combo(g, 'default-tab', 'زبانه‌ی فعّال پیشفرض', [['events', 'مناسبت‌ها'], ['prayTimes', 'اوقات شرعی'], ['dateConvert', 'تبدیل تاریخ']]);
+    this._switch(g, 'bottom-bar-text', 'نوار پایین پنجره', 'نمایش برخی موارد و متون خاص در پایین پنجره تقویم');
+
+    [
+      ['persian', 'هجری شمسی'],
+      ['islamic', 'هجری قمری'],
+      ['gregorian', 'میلادی'],
+    ].forEach(([cal, title]) => {
+      g = this._group(page.window, title);
+      this._switch(g, cal + '-display', 'نمایش در جدول');
+      const fmt = this._combo(g, cal + '-display-format', 'قالب', formatItems(cal));
+      this.schema.bind(cal + '-display', fmt, 'sensitive', Gio.SettingsBindFlags.GET);
+    });
+
+    // ───────── Events ─────────
+    g = this._group(page.events, 'مناسبت‌های نمایش‌داده‌شده');
+    this._switch(g, 'show-persian-events', 'هجری شمسی', 'مناسبت‌های رسمی کشور');
+    this._switch(g, 'show-islamic-events', 'هجری قمری', 'مناسبت‌های رسمی کشور');
+    this._switch(g, 'show-gregorian-events', 'میلادی (جهانی)', 'مناسبت‌های رسمی کشور');
+    this._switch(g, 'show-old-events', 'ایران باستان', 'مناسبت‌های غیر رسمی');
+
+    // ───────── Week ─────────
+    const weekDays = ['شنبه', 'یک‌شنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنج‌شنبه', 'جمعه'];
+    g = this._group(page.week, 'روزهای هفته');
+    this._combo(g, 'week-start', 'آغاز هفته', weekDays.map((d, i) => [String(i), d]));
+
+    g = this._group(page.week, 'روزهای تعطیل در هفته');
+    weekDays.forEach((d, i) => this._switch(g, 'none-work-' + i, d));
+
+    g = this._group(page.week, 'چیدمان جدول');
+    this._switch(g, 'show-week-number', 'نمایش شماره هفته');
+    this._switch(g, 'reverse-direction', 'ترتیب چیدمان برعکس');
+    this._switch(g, 'rotaton-to-vertical', 'عمودی‌شدن جدول تقویم');
+
+    // ───────── Prayer times ─────────
+    const soundsUri = path + '/' + sound.soundsDir + '/';
     const sounds = {
       ...sound.sounds,
-      "_custom_": [
-        'انتخاب فایل سفارشی ←',
-        '_custom_'
-      ],
+      '_custom_': ['انتخاب فایل سفارشی ←', '_custom_'],
+    };
+    const methods = Object.keys(this.NewPrayTimes.methods).map((i) => [i, this.NewPrayTimes.methods[i].faTitle]);
+
+    const locGroup = this._group(page.pray, 'مکان',
+      'حتماً نتایج نرم‌افزار را با اذان محلّی شهرتان مطابقت دهید و همیشه جوانب احتیاط را رعایت فرمایید!');
+    this.el['praytime-city'] = new Adw.EntryRow({ title: 'نام نمایشی مکان', text: this.schema.get_string('praytime-city') });
+    this.el['praytime-city'].connect('changed', () => {
+      this.schema.set_string('praytime-city', this.el['praytime-city'].text);
+    });
+    locGroup.add(this.el['praytime-city']);
+    [['praytime-lat', 'عرض جغرافیایی', 90], ['praytime-lng', 'طول جغرافیایی', 180]].forEach(([key, title, limit]) => {
+      const row = new Adw.EntryRow({ title, text: this.schema.get_double(key).toString(), input_purpose: Gtk.InputPurpose.NUMBER });
+      row.connect('changed', () => {
+        const v = parseFloat(row.text);
+        const ok = !isNaN(v) && Math.abs(v) <= limit;
+        if (ok) row.remove_css_class('error'); else row.add_css_class('error');
+        if (!ok) return;
+        this.schema.set_double(key, v);
+        this.el['praytime-city'].set_text('_سفارشی_');
+        this.schema.set_string('praytime-city', '_سفارشی_');
+      });
+      this.el[key] = row;
+      locGroup.add(row);
+    });
+    const chaneLocation = (cityData) => {
+      this.el['praytime-lat'].set_text(cityData[1].toString());
+      this.schema.set_double('praytime-lat', cityData[1]);
+      this.el['praytime-lng'].set_text(cityData[2].toString());
+      this.schema.set_double('praytime-lng', cityData[2]);
+      this.el['praytime-city'].set_text(cityData[0]);
+      this.schema.set_string('praytime-city', cityData[0]);
     };
 
-    // MainCalcMethod:
-    this.el['praytime-calc-method-main'] = new Gtk.ComboBoxText();
-    for (let i in this.NewPrayTimes.methods) {
-      this.el['praytime-calc-method-main'].append(i, this.NewPrayTimes.methods[i].faTitle);
-    }
-    this.el['praytime-calc-method-main'].set_active_id(this.schema.get_string('praytime-calc-method-main'));
-    this.el['praytime-calc-method-main'].connect('changed', () => {
-      this.schema.set_string('praytime-calc-method-main', this.el['praytime-calc-method-main'].get_active_id().toString());
-    });
+    const methodGroup = this._group(page.pray, 'روش محاسبه');
+    this._combo(methodGroup, 'praytime-calc-method-main', 'روش محاسبه‌ی اصلی', methods);
+    this._combo(methodGroup, 'praytime-calc-method-ehtiyat', 'احتیاط بین روش اصلی و روش', methods);
+    this._switch(methodGroup, 'praytime-ehtiyat-show', 'نمایش احتیاط');
 
-    // EhtyiatCalcMethod:
-    this.el['praytime-calc-method-ehtiyat'] = new Gtk.ComboBoxText();
-    for (let i in this.NewPrayTimes.methods) {
-      this.el['praytime-calc-method-ehtiyat'].append(i, this.NewPrayTimes.methods[i].faTitle);
-    }
-    this.el['praytime-calc-method-ehtiyat'].set_active_id(this.schema.get_string('praytime-calc-method-ehtiyat'));
-    this.el['praytime-calc-method-ehtiyat'].connect('changed', () => {
-      this.schema.set_string('praytime-calc-method-ehtiyat', this.el['praytime-calc-method-ehtiyat'].get_active_id().toString());
-    });
+    const azanGroup = this._group(page.pray, 'اذان',
+      'فایل‌های صوتی با پسوند ogg. پشتیبانی می‌شوند. برای شنیده‌شدن صداها، در تنظیمات گنوم (Settings ← Sound) هر دو گزینه‌ی Volume Levels و Alert Sound را بررسی کنید: صدا نباید ساکت باشد و Alert Sound نباید none باشد.');
+    this._switch(azanGroup, 'praytime-play-and-notify', 'اعلان و پخش اذان');
 
-    this.el['praytime-ehtiyat-show'] = new Gtk.CheckButton({ label: 'نمایش احتیاط' });
-    this.schema.bind('praytime-ehtiyat-show', this.el['praytime-ehtiyat-show'], 'active', Gio.SettingsBindFlags.DEFAULT);
-
-    hbox.append(this.el['praytime-calc-method-main']);
-    hbox.append(new Gtk.Label({ label: '      روش محاسبه‌ی اصلی: ' }));
-
+    // Advanced settings, city list and sound test dialogs.
     let prayTimeSetting = new Gtk.Button({ label: 'تنظیمات پیشرفته' });
     prayTimeSetting.connect('clicked', () => {
 
       let dialog = new Gtk.Dialog({
         title: 'تنظیمات پیشرفته‌ی اوقات شرعی',
-        transient_for: this.vbox5.get_root(),
+        transient_for: window,
         use_header_bar: true,
         modal: true,
         default_width: 50
@@ -775,64 +394,6 @@ class App extends Adw.PreferencesPage {
 
       dialog.present();
     });
-    hbox.append(prayTimeSetting);
-
-    this.vbox5.append(hbox);
-
-
-
-    hbox = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL, spacing: 3 });
-    hbox.border_width = 3;
-    hbox.append(this.el['praytime-calc-method-ehtiyat']);
-    hbox.append(new Gtk.Label({ label: 'احتیاط بین روش اصلی و روش: ' }));
-    hbox.append(this.el['praytime-ehtiyat-show']);
-    this.vbox5.append(hbox);
-
-
-    this.vbox5.append(new Gtk.Separator({ orientation: Gtk.Orientation.HORIZONTAL, margin_top: 8, margin_bottom: 8 }));
-
-
-    hbox = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL, spacing: 3 });
-    hbox.border_width = 3;
-    this.el['praytime-city'] = new Gtk.Entry({ max_length: 22, width_chars: 22 });
-
-    this.el['praytime-lat'] = new Gtk.Entry({ max_length: 7, width_chars: 7 });
-    hbox.append(this.el['praytime-lat']);
-    hbox.append(new Gtk.Label({ label: '    عرض جغرافیایی: ' }));
-    this.el['praytime-lat'].set_text(this.schema.get_double('praytime-lat').toString());
-    this.el['praytime-lat'].connect('changed', () => {
-      if (isNaN(parseFloat(this.el['praytime-lat'].text))) return false;
-      this.schema.set_double('praytime-lat', parseFloat(this.el['praytime-lat'].text));
-      this.el['praytime-city'].set_text('_سفارشی_');
-      this.schema.set_string('praytime-city', '_سفارشی_');
-    });
-
-    this.el['praytime-lng'] = new Gtk.Entry({ max_length: 7, width_chars: 7 });
-    hbox.append(this.el['praytime-lng']);
-    hbox.append(new Gtk.Label({ label: '      طول جغرافیایی: ' }));
-    this.el['praytime-lng'].set_text(this.schema.get_double('praytime-lng').toString());
-    this.el['praytime-lng'].connect('changed', () => {
-      if (isNaN(parseFloat(this.el['praytime-lng'].text))) return false;
-      this.schema.set_double('praytime-lng', parseFloat(this.el['praytime-lng'].text));
-      this.el['praytime-city'].set_text('_سفارشی_');
-      this.schema.set_string('praytime-city', '_سفارشی_');
-    });
-
-
-
-
-    const chaneLocation = (cityData) => {
-      this.el['praytime-lat'].set_text(cityData[1].toString());
-      this.schema.set_double('praytime-lat', cityData[1]);
-
-      this.el['praytime-lng'].set_text(cityData[2].toString());
-      this.schema.set_double('praytime-lng', cityData[2]);
-
-      this.el['praytime-city'].set_text(cityData[0]);
-      this.schema.set_string('praytime-city', cityData[0]);
-    }
-
-
 
     let selectCity = new Gtk.Button({ label: 'انتخاب شهر از فهرست' });
     selectCity.connect('clicked', () => {
@@ -841,7 +402,7 @@ class App extends Adw.PreferencesPage {
 
       let dialog = new Gtk.Dialog({
         title: 'انتخاب شهر از فهرست',
-        transient_for: this.vbox5.get_root(),
+        transient_for: window,
         use_header_bar: true,
         modal: true,
         default_width: 50
@@ -964,105 +525,13 @@ class App extends Adw.PreferencesPage {
       dialog.present();
     });
 
-    hbox.append(selectCity);
-    this.vbox5.append(hbox);
-
-    hbox = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL, spacing: 3 });
-    hbox.border_width = 3;
-
-    // let tzs = [
-    //   [-12, 'UTC−12:00'],
-    //   [-11, 'UTC−11:00'],
-    //   [-10, 'UTC−10:00'],
-    //   [-9.5, 'UTC−09:30'],
-    //   [-9, 'UTC−09:00'],
-    //   [-8, 'UTC−08:00'],
-    //   [-7, 'UTC−07:00'],
-    //   [-6, 'UTC−06:00'],
-    //   [-5, 'UTC−05:00'],
-    //   [-4, 'UTC−04:00'],
-    //   [-3.5, 'UTC−03:30'],
-    //   [-3, 'UTC−03:00'],
-    //   [-2, 'UTC−02:00'],
-    //   [-1, 'UTC−01:00'],
-    //   [0, 'UTC±00:00'],
-    //   [1, 'UTC+01:00'],
-    //   [2, 'UTC+02:00'],
-    //   [3, 'UTC+03:00'],
-    //   [3.5, 'UTC+03:30'],
-    //   [4, 'UTC+04:00'],
-    //   [4.5, 'UTC+04:30'],
-    //   [5, 'UTC+05:00'],
-    //   [5.5, 'UTC+05:30'],
-    //   [5.75, 'UTC+05:45'],
-    //   [6, 'UTC+06:00'],
-    //   [6.5, 'UTC+06:30'],
-    //   [7, 'UTC+07:00'],
-    //   [8, 'UTC+08:00'],
-    //   [8.75, 'UTC+08:45'],
-    //   [9, 'UTC+09:00'],
-    //   [9.5, 'UTC+09:30'],
-    //   [10, 'UTC+10:00'],
-    //   [10.5, 'UTC+10:30'],
-    //   [11, 'UTC+11:00'],
-    //   [12, 'UTC+12:00'],
-    //   [12.75, 'UTC+12:45'],
-    //   [13, 'UTC+13:00'],
-    //   [14, 'UTC+14:00']
-    // ];
-    // this.el['praytime-timezone'] = new Gtk.ComboBoxText();
-    // let _tz = this.schema.get_double('praytime-timezone');
-    // let tzIndex = -1;
-    // for (let i in tzs) {
-    //   this.el['praytime-timezone'].append(tzs[i][0].toString(), tzs[i][1]);
-    //   if (tzs[i][0] === _tz) tzIndex = i;
-    // }
-    // this.el['praytime-timezone'].set_active(tzIndex);
-    // this.el['praytime-timezone'].connect('changed', () => {
-    //   this.schema.set_double('praytime-timezone', parseFloat(tzs[this.el['praytime-timezone'].get_active()][0]));
-    // });
-    // hbox.append(this.el['praytime-timezone']);
-    // hbox.append(new Gtk.Label({ label: '      اختلاف ساعت: ' }));
-
-    // let tzEl = new Gtk.Entry({ max_length: 22, width_chars: 22 });
-    // tzEl.set_text(this.schema.get_double('praytime-timezone').toString());
-    // //this.schema.bind('praytime-timezone', tzEl, 'active', Gio.SettingsBindFlags.DEFAULT);
-    // tzEl.connect('changed', () => {
-    //   this.schema.set_double('praytime-timezone', parseFloat(tzEl.text));
-    // });
-    // hbox.append(tzEl);
-    // hbox.append(new Gtk.Label({ label: '      اختلاف ساعت: ' }));
-    // // let tzEl = this.createTextEntry('praytime-timezone', 'منطقه‌ی زمانی: ');
-    // // hbox.append(tzEl.hbox);
-    // // if (tzEl.comment) this.vbox5.append(tzEl.comment);
-
-
-
-    this.el['praytime-city'].set_text(this.schema.get_string('praytime-city'));
-    this.el['praytime-city'].connect('changed', () => {
-      this.schema.set_string('praytime-city', this.el['praytime-city'].text);
-    });
-    hbox.append(this.el['praytime-city']);
-    hbox.append(new Gtk.Label({ label: 'نام نمایشی مکان: ' }));
-
-
-    this.vbox5.append(hbox);
-
-
-    this.vbox5.append(new Gtk.Separator({ orientation: Gtk.Orientation.HORIZONTAL, margin_top: 8, margin_bottom: 8 }));
-
-
-    hbox = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL, spacing: 3 });
-    hbox.border_width = 3;
-
-
     let playSounds = new Gtk.Button({ label: 'آزمایش صداها' });
     playSounds.connect('clicked', () => {
 
 
       let dialog = new Gtk.Dialog({
         title: 'آزمایش صداها',
-        transient_for: this.vbox1.get_root(),
+        transient_for: window,
         use_header_bar: true,
         modal: true,
         default_width: 50
@@ -1234,237 +703,158 @@ class App extends Adw.PreferencesPage {
       dialog.present();
     });
 
+    this._buttonRow(locGroup, 'انتخاب شهر از فهرست', 'استان و شهر را از فهرست انتخاب کنید', selectCity);
+    this._buttonRow(methodGroup, 'تنظیمات پیشرفته', 'نمایش، اعلان، پخش و صدای اذان برای هر وقت', prayTimeSetting);
+    this._buttonRow(azanGroup, 'آزمایش صداها', 'فقط برای شنیدن است و در تنظیمات ذخیره نمی‌شود', playSounds);
 
-
-
-
-    /*
-    // this option removed!
-    this.el['praytime-play-valume'] = new Gtk.Scale;
-    this.el['praytime-play-valume'].set_size_request(220, 14);
-    this.el['praytime-play-valume'].set_range(0.0, 1.0);
-    this.el['praytime-play-valume'].set_value(this.schema.get_double('praytime-play-valume'));
-    const DEFAULT_ICONS_SIZES = [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0];
-    for (let i in DEFAULT_ICONS_SIZES) {
-      this.el['praytime-play-valume'].add_mark(DEFAULT_ICONS_SIZES[i], Gtk.PositionType.TOP, '');
-    }
-    this._rtl = (Gtk.Widget.get_default_direction() == Gtk.TextDirection.RTL);
-    if (this._rtl) {
-      this.el['praytime-play-valume'].set_value_pos(Gtk.PositionType.LEFT);
-      this.el['praytime-play-valume'].set_flippable(false);
-      this.el['praytime-play-valume'].set_inverted(true);
-    }
-    this.el['praytime-play-valume'].connect('value-changed', () => {
-      this.schema.set_double('praytime-play-valume', this.el['praytime-play-valume'].get_value());
-    });
-    this.el['label_praytime-play-valume'] = new Gtk.Label({ label: 'شدّت صدا:' });
-    */
-
-    this.el['praytime-play-and-notify'] = new Gtk.CheckButton({ label: 'اعلان و پخش اذان' });
-    this.schema.bind('praytime-play-and-notify', this.el['praytime-play-and-notify'], 'active', Gio.SettingsBindFlags.DEFAULT);
-
-    hbox.append(new Gtk.Label({
-      label: '<span color="#888">\nفایل‌های صوتی با پسوند ogg. پشتیبانی می‌شوند.</span>',
-      use_markup: true
-    }));
-    hbox.append(playSounds);
-    hbox.append(this.el['praytime-play-and-notify']);
-    // hbox.append(this.el['praytime-play-valume']); // this option removed!
-    // hbox.append(this.el['label_praytime-play-valume']); // this option removed!
-
-    this.vbox5.append(hbox);
-
-    this.vbox5.append(new Gtk.Separator({ orientation: Gtk.Orientation.HORIZONTAL, margin_top: 8, margin_bottom: 8 }));
-
-    this.vbox5.append(new Gtk.Label({
-      label: '<span color="#888">توجه: برای اینکه صداهای اوقات شرعی شنیده شوند، حتماً لازم است در بخش تنظیمات گنوم لینوکس (Settings) ، بخش Sound ، قسمت مربوط به Sounds ، هردو گزینه‌ی Volume Levels و Alert Sound را بررسی نمایید و مطمئن شوید که میزان شدت صدا (در Volume Levels) به مقدار کافی تنظیم شده باشد (ساکت نباشد) و همچنین صدای هشدار (در Alert Sound) نیز غیرفعال (none) نباشد.</span>',
-      use_markup: true,
-      wrap: true
-    }));
-
-
-
-
-
-
-
-
-    // Reset Settings
-    this.vbox6.set_spacing(1);
-
-    this.vbox6.append(new Gtk.Label({
-      label: 'با انجام عمل بازنشانی، تنظیمات این افزونه به حالت پیشفرض اوّلیه باز خواهد گردید.',
-      use_markup: true
-    }));
-
-    this.vbox6.append(new Gtk.Separator({ orientation: Gtk.Orientation.HORIZONTAL, margin_top: 8, margin_bottom: 8 }));
-
-    let resetBtn = new Gtk.Button({ label: 'بازنشانی تنظیمات بخش «ابزارک نوار»' });
-    resetBtn.connect('clicked', () => this._resetConfig(['vbox1']));
-    this.vbox6.append(resetBtn);
-
-    resetBtn = new Gtk.Button({ label: 'بازنشانی تنظیمات بخش «پنجره تقویم»' });
-    resetBtn.connect('clicked', () => this._resetConfig(['vbox2']));
-    this.vbox6.append(resetBtn);
-
-    resetBtn = new Gtk.Button({ label: 'بازنشانی تنظیمات بخش «مناسبت‌ها»' });
-    resetBtn.connect('clicked', () => this._resetConfig(['vbox3']));
-    this.vbox6.append(resetBtn);
-
-    resetBtn = new Gtk.Button({ label: 'بازنشانی تنظیمات بخش «هفته»' });
-    resetBtn.connect('clicked', () => this._resetConfig(['vbox4']));
-    this.vbox6.append(resetBtn);
-
-    resetBtn = new Gtk.Button({ label: 'بازنشانی تنظیمات «اوقات شرعی»، بخش عادی' });
-    resetBtn.connect('clicked', () => this._resetConfig(['vbox5']));
-    this.vbox6.append(resetBtn);
-
-    resetBtn = new Gtk.Button({ label: 'بازنشانی بخش «تنظیمات پیشرفته» اوقات شرعی' });
-    resetBtn.connect('clicked', () => this._resetPrayTimesAdvanceSettings());
-    this.vbox6.append(resetBtn);
-
-    this.vbox6.append(new Gtk.Separator({ orientation: Gtk.Orientation.HORIZONTAL, margin_top: 8, margin_bottom: 8 }));
-
-    resetBtn = new Gtk.Button({ label: '\nبازنشانی همه‌ی تنظیمات بالا به‌صورت یکجا\n' });
-    resetBtn.connect('clicked', () => {
+    // ───────── Reset ─────────
+    g = this._group(page.reset, 'بازنشانی', 'تنظیمات به حالت پیشفرض اوّلیه باز می‌گردند.');
+    [
+      ['bar', 'ابزارک نوار'],
+      ['window', 'پنجره تقویم'],
+      ['events', 'مناسبت‌ها'],
+      ['week', 'هفته'],
+      ['pray', 'اوقات شرعی'],
+    ].forEach(([id, title]) => this._resetRow(g, title, () => this._resetConfig([id])));
+    this._resetRow(g, 'تنظیمات پیشرفته‌ی اوقات شرعی', () => this._resetPrayTimesAdvanceSettings());
+    g = this._group(page.reset);
+    this._resetRow(g, 'همه‌ی تنظیمات', () => {
       this._resetConfig();
       this._resetPrayTimesAdvanceSettings();
     });
-    this.vbox6.append(resetBtn);
 
+    // ───────── About ─────────
+    g = this._group(page.about, 'افزونه‌ی تقویم شمسی', 'افزونه‌ی تقویم هجری شمسی، قمری و میلادی برای میز‌کار گنوم لینوکس');
+    [
+      ['صفحه‌ی رسمی (دریافت آخرین نسخه)', 'https://jdf.scr.ir/gnome_shamsi_calendar'],
+      ['حمایت مالی', 'https://scr.ir/pardakht/?hemayat=gnome_shamsi_calendar'],
+      ['صفحه‌ی گنوم', 'https://extensions.gnome.org/extension/3618/'],
+      ['کد منبع', 'https://github.com/scr-ir/gnome-shamsi-calendar/'],
+    ].forEach(([title, url]) => {
+      const row = new Adw.ActionRow({ title, subtitle: url, use_markup: false, activatable: true });
+      row.add_suffix(new Gtk.Image({ icon_name: 'adw-external-link-symbolic' }));
+      row.connect('activated', () => Gtk.show_uri(window, url, Gdk.CURRENT_TIME));
+      g.add(row);
+    });
+  }
 
+  _group(page, title, description) {
+    const props = {};
+    if (title) props.title = title;
+    if (description) props.description = description;
+    const group = new Adw.PreferencesGroup(props);
+    page.add(group);
+    return group;
+  }
 
+  _switch(group, key, title, subtitle) {
+    const row = new Adw.SwitchRow({ title, subtitle: subtitle ?? '' });
+    this.schema.bind(key, row, 'active', Gio.SettingsBindFlags.DEFAULT);
+    group.add(row);
+    this.el[key] = row;
+    return row;
+  }
 
+  // items: [[id, label], ...]; type 'int' for integer keys, else string
+  _combo(group, key, title, items, { type = 'string' } = {}) {
+    const row = new Adw.ComboRow({ title, model: Gtk.StringList.new(items.map((i) => i[1])) });
+    const read = () => {
+      const v = (type === 'int') ? this.schema.get_int(key) : this.schema.get_string(key);
+      const i = items.findIndex((it) => String(it[0]) === String(v));
+      if (i >= 0 && row.selected !== i) row.selected = i;
+    };
+    read();
+    row.connect('notify::selected', () => {
+      const item = items[row.selected];
+      if (item === undefined) return;
+      if (type === 'int') this.schema.set_int(key, Number(item[0]));
+      else this.schema.set_string(key, String(item[0]));
+    });
+    this.schema.connect('changed::' + key, read);
+    group.add(row);
+    this.el[key] = row;
+    return row;
+  }
 
+  _color(group, key, title) {
+    const button = new Gtk.ColorDialogButton({ dialog: new Gtk.ColorDialog({ modal: true, with_alpha: false }), valign: Gtk.Align.CENTER });
+    const read = () => button.set_rgba(this.getColorByHexadecimal(this.schema.get_string(key)));
+    read();
+    button.connect('notify::rgba', () => {
+      const hex = this.getHexadecimalByColor(button.get_rgba());
+      if (hex !== this.schema.get_string(key)) this.schema.set_string(key, hex);
+    });
+    this.schema.connect('changed::' + key, read);
+    const row = new Adw.ActionRow({ title, activatable_widget: button });
+    row.add_suffix(button);
+    group.add(row);
+    this.el[key] = row;
+    return row;
+  }
 
+  _buttonRow(group, title, subtitle, button) {
+    button.valign = Gtk.Align.CENTER;
+    const row = new Adw.ActionRow({ title, subtitle, activatable_widget: button });
+    row.add_suffix(button);
+    group.add(row);
+  }
 
-
-
-
-    // About
-    this.vbox7.append(new Gtk.Label({
-      label: 'افزونه‌ی تقویم هجری شمسی، قمری و میلادی برای میز‌کار گنوم لینوکس',
-      use_markup: true
-    }));
-
-    this.vbox7.append(new Gtk.Separator({ orientation: Gtk.Orientation.HORIZONTAL, margin_top: 8, margin_bottom: 8 }));
-
-    this.vbox7.append(new Gtk.Label({
-      label: 'صفحه‌ی رسمی (دریافت آخرین نسخه):\n<a href="https://jdf.scr.ir/gnome_shamsi_calendar">https://jdf.scr.ir/gnome_shamsi_calendar</a>\n\nحمایت مالی:\n<a href="https://scr.ir/pardakht/?hemayat=gnome_shamsi_calendar">https://scr.ir/pardakht/?hemayat=gnome_shamsi_calendar</a>\n\nصفحه‌ی گنوم:\n<a href="https://extensions.gnome.org/extension/3618/">https://extensions.gnome.org/extension/3618</a>\n\nکد منبع:\n<a href="https://github.com/scr-ir/gnome-shamsi-calendar/">https://github.com/scr-ir/gnome-shamsi-calendar</a>',
-      use_markup: true
-    }));
-
-
-
+  // Destructive: asks before running.
+  _resetRow(group, title, action) {
+    const button = new Gtk.Button({ label: 'بازنشانی', valign: Gtk.Align.CENTER });
+    button.add_css_class('destructive-action');
+    button.connect('clicked', () => {
+      const dialog = new Adw.AlertDialog({
+        heading: 'بازنشانی «' + title + '»؟',
+        body: 'تنظیمات این بخش به حالت پیشفرض باز می‌گردند.',
+      });
+      dialog.add_response('cancel', 'انصراف');
+      dialog.add_response('reset', 'بازنشانی');
+      dialog.set_response_appearance('reset', Adw.ResponseAppearance.DESTRUCTIVE);
+      dialog.set_default_response('cancel');
+      dialog.set_close_response('cancel');
+      dialog.connect('response', (_d, id) => { if (id === 'reset') action(); });
+      dialog.present(this.window);
+    });
+    const row = new Adw.ActionRow({ title, activatable_widget: button });
+    row.add_suffix(button);
+    group.add(row);
   }
 
   _resetPrayTimesAdvanceSettings() {
     for (let tName in this.NewPrayTimes.persianMap) {
       this.schema.reset('praytime-' + tName + '-setting');
       this.schema.reset('praytime-' + tName + '-sound-uri');
+      // the advanced dialog was never opened: nothing on screen to refresh
       if (this.el['praytime-imsak-setting_ShowTime'] === undefined) continue;
       const settings = getPrayTimeSetting(tName, this.schema);
       // this.schema: Times Setting value="ShowTime,TextNotify,PlaySound,CalcMethod,SoundId"
       ['ShowTime', 'TextNotify', 'PlaySound', 'CalcMethod', 'SoundId'].forEach((indexId) => {
         this.el['praytime-' + tName + '-setting_' + indexId].set_active_id(settings[indexId]);
       });
-      let SoundUri = this.schema.get_string('praytime-' + tName + '-sound-uri');
+      const SoundUri = this.schema.get_string('praytime-' + tName + '-sound-uri');
+      const btn = this.el['praytime-' + tName + '-sound-uri'];
       if (this.el['praytime-' + tName + '-setting_SoundId'].get_active_id().toString() === '_custom_') {
         if (SoundUri === '' || SoundUri === 'Music') {
-          this.btnIconLabel(this.el['praytime-' + tName + '-sound-uri'], '');
+          this.btnIconLabel(btn, '');
         } else {
-          fileName = SoundUri.slice(0, SoundUri.lastIndexOf('.'));
+          let fileName = SoundUri.slice(0, SoundUri.lastIndexOf('.'));
           fileName = fileName.slice(fileName.lastIndexOf('/') + 1);
           if (fileName.length > 8) fileName = fileName.slice(0, 8) + '...';
-          this.btnIconLabel(this.el['praytime-' + tName + '-sound-uri'], fileName);
+          this.btnIconLabel(btn, fileName);
         }
       } else {
-        this.el['praytime-' + tName + '-sound-uri'].set_label('  →  غیرفعال  ');
+        btn.set_label('  →  غیرفعال  ');
       }
     }
   }
 
-  _resetConfig(sections = ['vbox1', 'vbox2', 'vbox3', 'vbox4', 'vbox5']) {
-    const keysObj = {
-      vbox1: {
-        'widget-format': 'ComboBoxText',
-        'widget-position': 'ComboBoxText',
-        'pray-time-color': 'ColorButton',
-        'holiday-color': 'ColorButton',
-        'not-holiday-color': 'ColorButton',
-        'custom-color': 'CheckButton',
-        'startup-notification': 'CheckButton'
-      },
-      vbox2: {
-        'window-position': 'ComboBoxText',
-        'dark-theme-id': 'CheckButton',// <- i <- ComboBoxText
-        'light-theme-id': 'CheckButton',// <- i <- ComboBoxText
-        'default-tab': 'ComboBoxText',
-        'bottom-bar-text': 'CheckButton',
-        'persian-display-format': 'ComboBoxText',
-        'persian-display': 'CheckButton',
-        'islamic-display-format': 'ComboBoxText',
-        'islamic-display': 'CheckButton',
-        'gregorian-display-format': 'ComboBoxText',
-        'gregorian-display': 'CheckButton'
-      },
-      vbox3: {
-        'show-persian-events': 'CheckButton',
-        'show-islamic-events': 'CheckButton',
-        'show-gregorian-events': 'CheckButton',
-        'show-old-events': 'CheckButton'
-      },
-      vbox4: {
-        'week-start': 'ComboBoxText',
-        'none-work-0': 'CheckButton',
-        'none-work-1': 'CheckButton',
-        'none-work-2': 'CheckButton',
-        'none-work-3': 'CheckButton',
-        'none-work-4': 'CheckButton',
-        'none-work-5': 'CheckButton',
-        'none-work-6': 'CheckButton',
-        'reverse-direction': 'CheckButton',
-        'rotaton-to-vertical': 'CheckButton',
-        'show-week-number': 'CheckButton'
-      },
-      vbox5: {
-        'praytime-calc-method-main': 'ComboBoxText',
-        'praytime-calc-method-ehtiyat': 'ComboBoxText',
-        'praytime-ehtiyat-show': 'CheckButton',
-        'praytime-lat': 'Entry-Double',
-        'praytime-lng': 'Entry-Double',
-        'praytime-city': 'Entry-String',
-        'praytime-state': '_only_reset_schema_',
-        // 'praytime-play-valume': 'Scale', // this option removed!
-        'praytime-play-and-notify': 'CheckButton'
-      }
-    };
-
-
-    for (let i in sections) {
-      for (let key in keysObj[sections[i]]) {
-        this.schema.reset(key);
-        switch (keysObj[sections[i]][key]) {
-          case 'Entry-String':
-            this.el[key].set_text(this.schema.get_string(key));
-            break;
-          case 'Entry-Double':
-            this.el[key].set_text(this.schema.get_double(key).toString());
-            break;
-          case 'CheckButton':
-            this.schema.bind(key, this.el[key], 'active', Gio.SettingsBindFlags.DEFAULT);
-            break;
-          case 'ColorButton':
-            this.el[key].set_modal(this.getColorByHexadecimal(this.schema.get_string(key)));
-            break;
-          case 'ComboBoxText':
-            this.schema.bind(key, this.el[key], 'active-id', Gio.SettingsBindFlags.DEFAULT);
-            break;
-          case 'Scale':
-            this.el[key].set_value(this.schema.get_double(key));
-            break;
-        }
-      }
+  _resetConfig(sections = Object.keys(PAGE_KEYS)) {
+    // Rows follow the schema (bind / changed:: handlers), so resetting the keys is enough; entries are synced by hand.
+    sections.forEach((s) => PAGE_KEYS[s].forEach((key) => this.schema.reset(key)));
+    if (sections.includes('pray')) {
+      ['praytime-lat', 'praytime-lng'].forEach((k) => this.el[k].set_text(this.schema.get_double(k).toString()));
+      this.el['praytime-city'].set_text(this.schema.get_string('praytime-city'));
     }
   }
 
@@ -1490,38 +880,13 @@ class App extends Adw.PreferencesPage {
     btn.set_child(boxH);
   }
 
-  createTextEntry(value, labelText, commentText) {
-    let label = new Gtk.Label({ label: labelText });
-    let format = new Gtk.Entry();
-    let hbox = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL, spacing: 0 });
-    hbox.append(label);
-    hbox.append(format);
-    let comment = null;
-    if (commentText)
-      comment = new Gtk.Label({
-        label: commentText,
-        use_markup: true
-      });
-    format.set_text(this.schema.get_double(value).toString());
-    format.connect('changed', function (innerFormat) {
-      this.schema.set_string(value, innerFormat.text);
-    });
-
-    return { hbox: hbox, comment: comment };
-  }
-
   _dec2Hex(value) {
-    value = parseInt(value * 255).toString(16);
-    while (value.length < 2) {
-      value = '0' + value;
-    }
-    return value;
+    return Math.round(value * 255).toString(16).padStart(2, '0');
   }
 
   getColorByHexadecimal(hex) {
-    let color = new Gdk.RGBA();
-    color.parse(hex);
-    if (!color) color.parse('#cc0000');
+    const color = new Gdk.RGBA();
+    if (!color.parse(hex)) color.parse('#cc0000');
     return color;
   }
 
