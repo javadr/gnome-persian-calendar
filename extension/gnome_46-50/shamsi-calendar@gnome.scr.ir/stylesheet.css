@@ -285,11 +285,11 @@
 }
 
 .shcalendar-txt-green-thm0 {
-  color: #319901;
+  color: #4cb81a;
 }
 
 .shcalendar-txt-red-thm0 {
-  color: #ff6464;
+  color: #ff7a7a;
   font-weight: bold;
 }
 
@@ -314,7 +314,7 @@
 }
 
 .shcalendar-txt-red-thm1 {
-  color: #c60000;
+  color: #a80000;
 }
 
 .shcalendar-txt-orange-thm1 {
@@ -448,11 +448,11 @@
 }
 
 .shcalendar-txt-pdate-color-alpha-thm0 {
-  color: rgba(255, 255, 255, 0.313);
+  color: rgba(255, 255, 255, 0.6);
 }
 
 .shcalendar-txt-pdate-color-alpha-thm1 {
-  color: rgba(0, 0, 0, 0.313);
+  color: rgba(0, 0, 0, 0.6);
 }
 
 .shcalendar-pdate-day-txt {
@@ -471,15 +471,15 @@
 }
 
 .shcalendar-txt-hdate-color-thm1 {
-  color: #236e00;
+  color: #1b5e00;
 }
 
 .shcalendar-txt-hdate-color-alpha-thm0 {
-  color: rgba(185, 255, 153, 0.313);
+  color: rgba(185, 255, 153, 0.6);
 }
 
 .shcalendar-txt-hdate-color-alpha-thm1 {
-  color: rgba(29, 90, 0, 0.313);
+  color: rgba(29, 90, 0, 0.6);
 }
 
 .shcalendar-hdate-day-txt {
@@ -501,11 +501,11 @@
 }
 
 .shcalendar-txt-gdate-color-alpha-thm0 {
-  color: rgba(144, 214, 255, 0.313);
+  color: rgba(144, 214, 255, 0.6);
 }
 
 .shcalendar-txt-gdate-color-alpha-thm1 {
-  color: rgba(0, 49, 156, 0.313);
+  color: rgba(0, 49, 156, 0.6);
 }
 
 .shcalendar-gdate-day-txt {
