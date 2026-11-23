@@ -181,6 +181,12 @@
       <description>Rotation Table of days to vertical.</description>
     </key>
 
+    <key name="show-week-number" type="b">
+      <default>true</default>
+      <summary>Show week numbers</summary>
+      <description>Show the week number at the end of each row of the calendar table.</description>
+    </key>
+
     <!-- week -->
     <key name="week-start" type="s">
       <default>'0'</default>

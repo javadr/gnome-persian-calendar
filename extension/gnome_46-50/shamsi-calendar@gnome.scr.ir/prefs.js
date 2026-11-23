@@ -497,6 +497,12 @@ class App extends Adw.PreferencesPage {
     hbox.append(this.el['rotaton-to-vertical']);
     this.vbox4.append(hbox);
 
+    hbox = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL, spacing: 0 });
+    this.el['show-week-number'] = new Gtk.CheckButton({ label: 'نمایش شماره هفته' });
+    this.schema.bind('show-week-number', this.el['show-week-number'], 'active', Gio.SettingsBindFlags.DEFAULT);
+    hbox.append(this.el['show-week-number']);
+    this.vbox4.append(hbox);
+
 
 
 
@@ -1418,7 +1424,8 @@ class App extends Adw.PreferencesPage {
         'none-work-5': 'CheckButton',
         'none-work-6': 'CheckButton',
         'reverse-direction': 'CheckButton',
-        'rotaton-to-vertical': 'CheckButton'
+        'rotaton-to-vertical': 'CheckButton',
+        'show-week-number': 'CheckButton'
       },
       vbox5: {
         'praytime-calc-method-main': 'ComboBoxText',

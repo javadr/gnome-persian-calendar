@@ -50,7 +50,7 @@ export class Calendar {
 
     // Top line of the calendar '« year month »'
     this._topBox = new St.BoxLayout();
-    this.actorRight.layout_manager.attach(this._topBox, 0, 0, 7, 1);
+    this.actorRight.layout_manager.attach(this._topBox, 0, 0, 8, 1);
 
     let rightButton = null;
     let icon = null;
@@ -356,6 +356,19 @@ export class Calendar {
           this.schema
         );
         this.actorRight.layout_manager.attach(dayButton, left, top, width, height);
+      }
+
+      // Week number (same rule as pcalendar.sty: week 1 holds the year's first Tuesday).
+      // Every 7-day row has exactly one Tuesday (dayOfWeek 3, Saturday = 0), so number the row by it.
+      if (iterObj.dayOfWeek === 3 && this.schema.get_boolean('show-week-number')) {
+        const m = iterObj.persianMonth, d = iterObj.persianDay;
+        const doy = (m < 7) ? (m - 1) * 31 + d : 186 + (m - 7) * 30 + d;
+        const weekLabel = new St.Label({
+          text: Str.numbersFormat(Math.floor((doy - 1) / 7) + 1),
+          style_class: 'shcalendar-day-heading shcalendar-day-heading' + this.cssThemeID
+        });
+        const [wl, wt, ww, wh] = this._rotate(7, row, 1, 1, this.schema);
+        this.actorRight.layout_manager.attach(weekLabel, wl, wt, ww, wh);
       }
 
 
