@@ -20,6 +20,7 @@ import * as tahvil from './tahvil.js';
 import * as file from './file.js';
 import * as sound from './sound.js';
 import * as systemCalendar from './systemCalendar.js';
+import { parsePersonal } from './events/personalEvents.js';
 
 let _mainLable, _indicator, _prayTimeIs, messageTray, _timers;
 
@@ -391,6 +392,26 @@ const Indicator = GObject.registerClass(
       _mainLable.set_text((this._dateText ?? '') + suffix);
     }
 
+    // یادآوری رویدادهای شخصی ساعت‌دار: از `reminder-minutes` دقیقه قبل تا لحظه‌ی شروع، فقط یک‌بار
+    checkReminders() {
+      const lead = this.schema.get_int('reminder-minutes');
+      if (lead < 0) return;
+      const now = new Date();
+      const nowMin = now.getHours() * 60 + now.getMinutes();
+      const today = new Tarikh.TarikhObject();
+      this._fired ??= new Set();
+      for (const raw of this.schema.get_strv('personal-events')) {
+        const p = parsePersonal(raw);
+        if (!p || !p.time || p.month !== today.persianMonth || p.day !== today.persianDay) continue;
+        if (p.year && p.year !== today.persianYear) continue;
+        const start = Str.timeStrToMinutes(p.time, false);
+        const key = today.julianDay + '|' + raw;
+        if (nowMin < start - lead || nowMin > start || this._fired.has(key)) continue;
+        this._fired.add(key);
+        notify('★ ' + Str.numbersFormat(p.title), Str.numbersFormat(start === nowMin ? 'اکنون ' + p.time : p.time + ' (' + (start - nowMin) + ' دقیقه دیگر)'));
+      }
+    }
+
     checkPrayTime() {
       let now = new Date();
       if (/*now.getSeconds() !== 0 || */!this.schema.get_boolean('praytime-play-and-notify')) return;
@@ -584,11 +605,13 @@ export default class ShamsiCalendarExtension extends Extension {
           () => {
             _indicator.updateDate();
             _indicator.updateNextPrayer();
+            _indicator.checkReminders();
             return GLib.SOURCE_CONTINUE;
           }
         ))
         _indicator.updateDate();
         _indicator.updateNextPrayer();
+        _indicator.checkReminders();
         return GLib.SOURCE_REMOVE;
       }
     ));

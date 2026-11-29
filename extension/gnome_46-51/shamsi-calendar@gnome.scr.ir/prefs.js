@@ -28,7 +28,7 @@ const PAGE_KEYS = {
   window: ['window-position', 'dark-theme-id', 'light-theme-id', 'default-tab', 'bottom-bar-text',
     'persian-display-format', 'persian-display', 'islamic-display-format', 'islamic-display',
     'gregorian-display-format', 'gregorian-display'],
-  events: ['show-persian-events', 'show-islamic-events', 'show-gregorian-events', 'show-old-events', 'show-system-events'],
+  events: ['show-persian-events', 'show-islamic-events', 'show-gregorian-events', 'show-old-events', 'show-system-events', 'reminder-minutes'],
   week: ['week-start', 'none-work-0', 'none-work-1', 'none-work-2', 'none-work-3', 'none-work-4', 'none-work-5', 'none-work-6',
     'reverse-direction', 'rotaton-to-vertical', 'show-week-number'],
   pray: ['praytime-calc-method-main', 'praytime-calc-method-ehtiyat', 'praytime-ehtiyat-show', 'praytime-lat', 'praytime-lng',
@@ -127,6 +127,9 @@ class App {
     this._buttonRow(g, 'خروجی ICS', 'همه‌ی مناسبت‌هایی که در بالا فعال کرده‌اید', exportBtn);
 
     g = this._group(page.events, 'رویدادهای شخصی', 'برای افزودن، در پنجره‌ی تقویم روی تب «مناسبت‌ها» بنویسید. ★ = شخصی');
+    this._combo(g, 'reminder-minutes', 'یادآوری رویداد ساعت‌دار', [
+      ['-1', 'خاموش'], ['0', 'در لحظه‌ی شروع'], ['5', '۵ دقیقه قبل'], ['10', '۱۰ دقیقه قبل'],
+      ['15', '۱۵ دقیقه قبل'], ['30', '۳۰ دقیقه قبل'], ['60', '۱ ساعت قبل']], { type: 'int' });
     let pevRows = [];
     const renderPersonal = () => {
       pevRows.forEach((r) => g.remove(r));
