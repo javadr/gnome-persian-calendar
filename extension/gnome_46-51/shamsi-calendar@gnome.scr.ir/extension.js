@@ -270,6 +270,7 @@ const Indicator = GObject.registerClass(
       });
       todayIcon.connect('clicked', function () {
         that._calendar._selectedDateObj.setNow();
+        that._calendar._picker = null;
         that._calendar._update();
       });
       actionButtons.add_child(todayIcon);
@@ -285,6 +286,7 @@ const Indicator = GObject.registerClass(
       this.menu.connect('open-state-changed', (menu, isOpen) => {
         if (isOpen) {
           that._calendar._selectedDateObj.setNow();
+          that._calendar._picker = null;
           that._calendar._update();
         }
       });

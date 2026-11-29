@@ -44,6 +44,7 @@ export class Calendar {
     this._rtl = (Clutter.get_default_text_direction() === Clutter.TextDirection.RTL);
     this._selectedTab = this.schema.get_string('default-tab');
     this._pevYearly = true;
+    this._picker = null;
   }
 
   _buildHeader = () => {
@@ -86,6 +87,13 @@ export class Calendar {
       style_class: 'shcalendar-month-label shcalendar-month-label' + this.cssThemeID,
       x_align: Clutter.ActorAlign.CENTER,
       x_expand: true
+    });
+    this._monthLabel.reactive = true;
+    this._monthLabel.track_hover = true;
+    this._monthLabel.connect('button-press-event', () => {
+      this._picker = (this._picker === null) ? 'month' : (this._picker === 'month' ? 'year' : null);
+      this._update();
+      return Clutter.EVENT_STOP;
     });
     this._topBox.add_child(this._monthLabel);
 
@@ -171,7 +179,36 @@ export class Calendar {
     this._update();
   }
 
+  // انتخاب‌گر ماه / سال به‌جای جدول روزها: کلیک روی عنوان، سال ← ماه ← بستن
+  _renderPicker = () => {
+    const children = this.actorRight.get_children();
+    for (let i = this._firstDayIndex; i < children.length; i++) children[i].destroy();
+    const [y, m, d] = this._selectedDateObj.persian;
+    const items = (this._picker === 'month')
+      ? Tarikh.mName.shamsi.slice(1, 13).map((name, i) => [name, i + 1])
+      : Array.from({ length: 12 }, (_, i) => [Str.numbersFormat(y - 5 + i), y - 5 + i]);
+    this._monthLabel.text = (this._picker === 'month') ? 'ماه را انتخاب کنید  ▾' : 'سال را انتخاب کنید  ▾';
+    items.forEach(([text, value], i) => {
+      const current = (this._picker === 'month') ? value === m : value === y;
+      const btn = new St.Button({
+        label: text,
+        x_expand: true,
+        style_class: 'shcalendar-day-button shcalendar-day-button' + this.cssThemeID +
+          (current ? ' shcalendar-active-day' + this.cssThemeID : ' shcalendar-notactive-day' + this.cssThemeID)
+      });
+      btn.connect('clicked', () => {
+        const ny = (this._picker === 'year') ? value : y;
+        const nm = (this._picker === 'month') ? value : m;
+        this._selectedDateObj.persian = [ny, nm, Math.min(d, Tarikh.daysOfMonth_persian(ny, nm))];
+        this._picker = (this._picker === 'year') ? 'month' : null;
+        this._update();
+      });
+      this.actorRight.layout_manager.attach(btn, i % 3, 2 + Math.floor(i / 3), 1, 1);
+    });
+  }
+
   _update = () => {
+    if (this._picker) return this._renderPicker();
     let weekStart = parseInt(this.schema.get_string('week-start'));
     let dateDisplay = {
       persian: this.schema.get_boolean('persian-display'),
