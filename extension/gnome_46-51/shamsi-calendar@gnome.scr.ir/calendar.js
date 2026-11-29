@@ -103,6 +103,15 @@ export class Calendar {
     });
     this._topBox.add_child(this._monthLabel);
 
+    const searchIcon = new St.Icon({ gicon: lucide('search', iconColor) });
+    searchIcon.set_icon_size(16);
+    const searchBtn = new St.Button({ style_class: style, child: searchIcon });
+    searchBtn.connect('clicked', () => {
+      this._picker = (this._picker === 'search') ? null : 'search';
+      this._update();
+    });
+    this._topBox.add_child(searchBtn);
+
     let leftButton = null;
     if (this._rtl) {
       icon = new St.Icon({ gicon: lucide('chevron-left', iconColor) });
@@ -219,7 +228,62 @@ export class Calendar {
   }
 
   // انتخاب‌گر ماه / سال به‌جای جدول روزها: کلیک روی عنوان، سال ← ماه ← بستن
+  // جست‌وجوی مناسبت‌ها در سال شمسی انتخاب‌شده؛ نتیجه‌ها با کلیک به همان روز می‌روند
+  // shortcut: فقط همین سال شمسی جست‌وجو می‌شود، برای چند سال حلقه را گسترش دهید
+  _searchEvents = (query) => {
+    const norm = (s) => s.replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/\s+/g, ' ').trim();
+    const q = norm(query);
+    const found = [];
+    if (!q) return found;
+    const year = this._selectedDateObj.persianYear;
+    const end = Tarikh.persian_to_julianDay(year + 1, 1, 1);
+    const day = new Tarikh.TarikhObject();
+    for (let jd = Tarikh.persian_to_julianDay(year, 1, 1); jd < end && found.length < 12; jd++) {
+      day.julianDay = jd;
+      for (const ev of new Events.Events(day, this.schema).getEvents()[0]) {
+        if (norm(ev.event).includes(q)) { found.push({ jd, text: norm(ev.event), symbol: ev.symbol, m: day.persianMonth, d: day.persianDay }); break; }
+      }
+    }
+    return found;
+  }
+
+  _renderSearch = () => {
+    const children = this.actorRight.get_children();
+    for (let i = this._firstDayIndex; i < children.length; i++) children[i].destroy();
+    this._monthLabel.text = 'جست‌وجوی مناسبت‌ها';
+    const box = new St.BoxLayout({ orientation: Clutter.Orientation.VERTICAL, x_expand: true, style: 'spacing: 4px;' });
+    const entry = new St.Entry({ hint_text: 'نام مناسبت… (Enter)', x_expand: true, style_class: 'shcalendar-font', text: this._lastQuery ?? '' });
+    const results = new St.BoxLayout({ orientation: Clutter.Orientation.VERTICAL, x_expand: true, style: 'spacing: 2px;' });
+    const run = () => {
+      this._lastQuery = entry.text;
+      results.destroy_all_children();
+      const found = this._searchEvents(entry.text);
+      if (!found.length && entry.text.trim()) results.add_child(new St.Label({ text: 'موردی پیدا نشد', style_class: 'shcalendar-font' }));
+      for (const r of found) {
+        const text = Str.numbersFormat(r.d + ' ' + Tarikh.mName.shamsi[r.m] + ' — ' + r.symbol + ' ' + r.text);
+        const btn = new St.Button({
+          label: text.length > 48 ? text.slice(0, 47) + '…' : text,
+          x_align: Clutter.ActorAlign.START,
+          style_class: 'shcalendar-day-button shcalendar-day-button' + this.cssThemeID + ' shcalendar-notactive-day' + this.cssThemeID
+        });
+        btn.connect('clicked', () => {
+          this._selectedDateObj.julianDay = r.jd;
+          this._picker = null;
+          this._update();
+        });
+        results.add_child(btn);
+      }
+    };
+    entry.clutter_text.connect('activate', run);
+    box.add_child(entry);
+    box.add_child(results);
+    this.actorRight.layout_manager.attach(box, 0, 2, 7, 5);
+    entry.grab_key_focus();
+    if (entry.text) run();
+  }
+
   _renderPicker = () => {
+    if (this._picker === 'search') return this._renderSearch();
     const children = this.actorRight.get_children();
     for (let i = this._firstDayIndex; i < children.length; i++) children[i].destroy();
     const [y, m, d] = this._selectedDateObj.persian;
