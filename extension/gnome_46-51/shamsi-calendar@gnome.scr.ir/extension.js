@@ -290,6 +290,7 @@ const Indicator = GObject.registerClass(
           that._calendar._selectedDateObj.setNow();
           that._calendar._picker = null;
           that._calendar._update();
+          that._calendar.actor.grab_key_focus();
         }
       });
 

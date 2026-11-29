@@ -37,6 +37,8 @@ export class Calendar {
     this.actor.layout_manager.attach(this.actorRight, 1, 0, 1, 1);
 
     this.actorRight.connect('scroll-event', this._onScroll);
+    this.actor.can_focus = true;
+    this.actor.connect('key-press-event', this._onKeyPress);
 
     this._buildHeader();
 
@@ -137,6 +139,31 @@ export class Calendar {
         this._onPrevMonthButtonClicked();
         break;
     }
+  }
+
+  // ←/→ روز، ↑/↓ هفته، PageUp/PageDown ماه، Home امروز (اگر ورودی متن فوکوس دارد دخالت نمی‌کنیم)
+  _onKeyPress = (actor, event) => {
+    if (event.get_source() instanceof Clutter.Text) return Clutter.EVENT_PROPAGATE;
+    const rtl = this._rtl ? -1 : 1;
+    let delta = 0;
+    switch (event.get_key_symbol()) {
+      case Clutter.KEY_Left: delta = rtl; break;
+      case Clutter.KEY_Right: delta = -rtl; break;
+      case Clutter.KEY_Up: delta = -7; break;
+      case Clutter.KEY_Down: delta = 7; break;
+      case Clutter.KEY_Page_Up: this._onPrevMonthButtonClicked(); return Clutter.EVENT_STOP;
+      case Clutter.KEY_Page_Down: this._onNextMonthButtonClicked(); return Clutter.EVENT_STOP;
+      case Clutter.KEY_Home:
+        this._selectedDateObj = new Tarikh.TarikhObject();
+        this._picker = null;
+        this._update();
+        return Clutter.EVENT_STOP;
+      default: return Clutter.EVENT_PROPAGATE;
+    }
+    if (this._picker) return Clutter.EVENT_PROPAGATE;
+    this._selectedDateObj.julianDay += delta;
+    this._update();
+    return Clutter.EVENT_STOP;
   }
 
   _onPrevMonthButtonClicked = () => {
