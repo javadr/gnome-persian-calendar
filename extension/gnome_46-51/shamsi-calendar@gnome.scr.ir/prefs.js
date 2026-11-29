@@ -212,13 +212,13 @@ class App {
       });
 
       [
-        '(*.ogg) فایل',
-        'صدای اذان',
-        'طبق روش',
-        'پخش صدا',
-        'اعلان متنی',
+        'وقت',
         'نمایش',
-        '↴ وقت'
+        'اعلان متنی',
+        'پخش صدا',
+        'طبق روش',
+        'صدای اذان',
+        '(*.ogg) فایل'
       ].forEach((title, col) => {
         gridAzanAdvanceSettings.attach(new Gtk.Label({ use_markup: true, label: '<span foreground="#05c" weight="bold">' + title + '</span>' }), col, 0, 1, 1);
       });
@@ -381,13 +381,13 @@ class App {
 
 
 
-        gridAzanAdvanceSettings.attach(this.el['praytime-' + tName + '-sound-uri'], 0, row, 1, 1);
-        gridAzanAdvanceSettings.attach(this.el['praytime-' + tName + '-setting_SoundId'], 1, row, 1, 1);
-        gridAzanAdvanceSettings.attach(this.el['praytime-' + tName + '-setting_CalcMethod'], 2, row, 1, 1);
+        gridAzanAdvanceSettings.attach(this.el['praytime-' + tName + '-sound-uri'], 6, row, 1, 1);
+        gridAzanAdvanceSettings.attach(this.el['praytime-' + tName + '-setting_SoundId'], 5, row, 1, 1);
+        gridAzanAdvanceSettings.attach(this.el['praytime-' + tName + '-setting_CalcMethod'], 4, row, 1, 1);
         gridAzanAdvanceSettings.attach(this.el['praytime-' + tName + '-setting_PlaySound'], 3, row, 1, 1);
-        gridAzanAdvanceSettings.attach(this.el['praytime-' + tName + '-setting_TextNotify'], 4, row, 1, 1);
-        gridAzanAdvanceSettings.attach(this.el['praytime-' + tName + '-setting_ShowTime'], 5, row, 1, 1);
-        gridAzanAdvanceSettings.attach(label, 6, row, 1, 1);
+        gridAzanAdvanceSettings.attach(this.el['praytime-' + tName + '-setting_TextNotify'], 2, row, 1, 1);
+        gridAzanAdvanceSettings.attach(this.el['praytime-' + tName + '-setting_ShowTime'], 1, row, 1, 1);
+        gridAzanAdvanceSettings.attach(label, 0, row, 1, 1);
 
       }
 
@@ -492,11 +492,12 @@ class App {
         orientation: Gtk.Orientation.VERTICAL, spacing: 10, halign: Gtk.Align.CENTER, margin_top: 14, margin_bottom: 14, margin_start: 14, margin_end: 14
       });
 
-      let boxH = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL });
-      boxH.append(this.el['praytime-city_ComboBox']);
-      boxH.append(new Gtk.Label({ label: '      شهر: ' }));
+      // RTL: first child sits on the right, so province comes first, then city
+      let boxH = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL, spacing: 8 });
+      boxH.append(new Gtk.Label({ label: 'استان:' }));
       boxH.append(this.el['praytime-state']);
-      boxH.append(new Gtk.Label({ label: 'استان: ' }));
+      boxH.append(new Gtk.Label({ label: 'شهر:', margin_start: 12 }));
+      boxH.append(this.el['praytime-city_ComboBox']);
       box.append(boxH);
 
       box.append(stateAndCitySubmit);
@@ -629,10 +630,10 @@ class App {
         orientation: Gtk.Orientation.VERTICAL, spacing: 10, halign: Gtk.Align.CENTER, margin_top: 14, margin_bottom: 14, margin_start: 14, margin_end: 14
       });
 
-      let boxH = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL });
-      boxH.append(btnFCh);
+      let boxH = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL, spacing: 8 });
+      boxH.append(new Gtk.Label({ label: 'عنوان صدا:', margin_end: 8 }));
       boxH.append(this.el['play-sound-test']);
-      boxH.append(new Gtk.Label({ label: 'عنوان صدا: ' }));
+      boxH.append(btnFCh);
       box.append(boxH);
 
 
