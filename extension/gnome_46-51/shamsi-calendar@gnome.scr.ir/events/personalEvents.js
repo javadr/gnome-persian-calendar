@@ -16,6 +16,7 @@ export default class evList {
     this.type = 'persian';
     this.symbol = '★';
     this.personal = true;
+    this.colorKey = 'personal-color';
     this.events = [[], [], [], [], [], [], [], [], [], [], [], [], []];
     for (const raw of list) {
       const p = parsePersonal(raw);

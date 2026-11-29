@@ -68,6 +68,7 @@ Events.prototype = {
           symbol: el.symbol ?? sym[el.type],
           personal: !!el.personal,
           raw: events[i][3],
+          colorKey: el.colorKey,
           event: event,
           shadi: events[i][2],
           holiday: events[i][1]

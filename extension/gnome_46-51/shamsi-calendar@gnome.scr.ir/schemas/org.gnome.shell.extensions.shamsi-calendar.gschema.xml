@@ -179,6 +179,16 @@
       <summary>Reminder lead time</summary>
       <description>Minutes before a timed personal event to show a notification; 0 notifies at the event time, -1 disables reminders.</description>
     </key>
+    <key name="personal-color" type="s">
+      <default>'#3b8eea'</default>
+      <summary>Personal events color</summary>
+      <description>Color of personal events (and their day numbers).</description>
+    </key>
+    <key name="system-color" type="s">
+      <default>'#a07cd0'</default>
+      <summary>System calendar events color</summary>
+      <description>Color of system calendar events (and their day numbers).</description>
+    </key>
     <key name="personal-events" type="as">
       <default>[]</default>
       <summary>Personal events</summary>

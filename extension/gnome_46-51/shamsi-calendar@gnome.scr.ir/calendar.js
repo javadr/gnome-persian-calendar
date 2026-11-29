@@ -227,7 +227,6 @@ export class Calendar {
     this._update();
   }
 
-  // انتخاب‌گر ماه / سال به‌جای جدول روزها: کلیک روی عنوان، سال ← ماه ← بستن
   // «۵ روز تا <نام تعطیلی>»: اولین رویداد تعطیل رسمی از امروز تا ۱۳ ماه بعد؛ روزی یک‌بار حساب و نگه‌داری می‌شود
   _nextHolidayText = (nowObj) => {
     if (this._holidayCache?.jd === nowObj.julianDay) return this._holidayCache.text;
@@ -299,6 +298,7 @@ export class Calendar {
     if (entry.text) run();
   }
 
+  // انتخاب‌گر ماه / سال به‌جای جدول روزها: کلیک روی عنوان، سال ← ماه ← بستن
   _renderPicker = () => {
     if (this._picker === 'search') return this._renderSearch();
     const children = this.actorRight.get_children();
@@ -442,9 +442,10 @@ export class Calendar {
         style_class: 'shcalendar-pdate-day-txt'
       });
       if (eventStatus.persian.hasEvent) shamsiLabel.style_class += ' shcalendar-underline';
-      const hasPersonal = alpha === '' && !eventStatus.persian.isHoliday && events[0].some((e) => e.personal);
+      const colored = (alpha === '' && !eventStatus.persian.isHoliday) ? events[0].find((e) => e.colorKey) : null;
       shamsiLabel.style_class += (eventStatus.persian.isHoliday ? ' shcalendar-txt-bold shcalendar-txt-red'
-        : hasPersonal ? ' shcalendar-txt-bold shcalendar-txt-blue' : ' shcalendar-txt-pdate-color') + alpha + this.cssThemeID;
+        : colored ? ' shcalendar-txt-bold' : ' shcalendar-txt-pdate-color') + alpha + this.cssThemeID;
+      if (colored) shamsiLabel.set_style('color: ' + this.schema.get_string(colored.colorKey));
 
       let ghamariLabel = new St.Label({
         text: ((dateDisplay.islamic) ? Str.numbersFormat(iterObj.islamicDay) : ' '),
@@ -813,6 +814,7 @@ export class Calendar {
         evLabel.clutter_text.line_wrap = true;
         evLabel.clutter_text.line_wrap_mode = Pango.WrapMode.WORD_CHAR;
         evLabel.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
+        if (evObj.colorKey) evLabel.set_style('color: ' + this.schema.get_string(evObj.colorKey));
         if (!evObj.raw) { _eventsBox.add_child(evLabel); continue; }
         // رویداد شخصی: ✎ ویرایش (متن به ورودی پایین می‌رود) و ✕ حذف
         const raw = evObj.raw;
