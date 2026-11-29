@@ -123,7 +123,16 @@ class App {
     this._combo(g, 'week-start', 'آغاز هفته', weekDays.map((d, i) => [String(i), d]));
 
     g = this._group(page.week, 'روزهای تعطیل در هفته');
-    weekDays.forEach((d, i) => this._switch(g, 'none-work-' + i, d));
+    const row = new Adw.ActionRow({ title: 'تعطیل' });
+    const box = new Gtk.Box({ valign: Gtk.Align.CENTER, css_classes: ['linked'] });
+    ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'].forEach((short, i) => {
+      const btn = new Gtk.ToggleButton({ label: short, tooltip_text: weekDays[i] });
+      this.schema.bind('none-work-' + i, btn, 'active', Gio.SettingsBindFlags.DEFAULT);
+      this.el['none-work-' + i] = btn;
+      box.append(btn);
+    });
+    row.add_suffix(box);
+    g.add(row);
 
     g = this._group(page.week, 'چیدمان جدول');
     this._switch(g, 'show-week-number', 'نمایش شماره هفته');
