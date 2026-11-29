@@ -6,6 +6,7 @@ import { Str, getPrayTimeSetting, lucide } from './otherFunctions.js';
 import PrayTimes from './PrayTimes.js';
 import * as Tarikh from './Tarikh.js';
 import * as Events from './Events.js';
+import * as systemCalendar from './systemCalendar.js';
 
 
 
@@ -47,6 +48,9 @@ export class Calendar {
     this._selectedTab = this.schema.get_string('default-tab');
     this._pevYearly = true;
     this._picker = null;
+    if (this.schema.get_boolean('show-system-events')) {
+      systemCalendar.start(() => { if (this.actor.mapped) this._update(); });
+    }
   }
 
   _buildHeader = () => {
@@ -304,6 +308,11 @@ export class Calendar {
       );
 
 
+
+    if (this.schema.get_boolean('show-system-events')) {
+      const [gy, gm, gd] = Tarikh.julianDay_to_gregorian(this._selectedDateObj.julianDay - this._selectedDateObj.persianDay + 1);
+      systemCalendar.setRange(new Date(gy, gm - 1, gd - 7).getTime() / 1000, new Date(gy, gm - 1, gd + 45).getTime() / 1000);
+    }
 
     // Start at the beginning of the week before the start of the month
     let iterObj = new Tarikh.TarikhObject();

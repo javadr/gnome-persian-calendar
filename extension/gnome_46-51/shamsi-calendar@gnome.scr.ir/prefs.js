@@ -28,7 +28,7 @@ const PAGE_KEYS = {
   window: ['window-position', 'dark-theme-id', 'light-theme-id', 'default-tab', 'bottom-bar-text',
     'persian-display-format', 'persian-display', 'islamic-display-format', 'islamic-display',
     'gregorian-display-format', 'gregorian-display'],
-  events: ['show-persian-events', 'show-islamic-events', 'show-gregorian-events', 'show-old-events'],
+  events: ['show-persian-events', 'show-islamic-events', 'show-gregorian-events', 'show-old-events', 'show-system-events'],
   week: ['week-start', 'none-work-0', 'none-work-1', 'none-work-2', 'none-work-3', 'none-work-4', 'none-work-5', 'none-work-6',
     'reverse-direction', 'rotaton-to-vertical', 'show-week-number'],
   pray: ['praytime-calc-method-main', 'praytime-calc-method-ehtiyat', 'praytime-ehtiyat-show', 'praytime-lat', 'praytime-lng',
@@ -119,6 +119,7 @@ class App {
     this._switch(g, 'show-islamic-events', 'هجری قمری', 'مناسبت‌های رسمی کشور');
     this._switch(g, 'show-gregorian-events', 'میلادی (جهانی)', 'مناسبت‌های رسمی کشور');
     this._switch(g, 'show-old-events', 'ایران باستان', 'مناسبت‌های غیر رسمی');
+    this._switch(g, 'show-system-events', 'تقویم سیستم (◈)', 'رویدادهای GNOME Calendar / Evolution و حساب‌های آنلاین، فقط‌خواندنی');
 
     g = this._group(page.events, 'خروجی تقویم', 'مناسبت‌های فعال (و شخصی) امسال و سال بعد را به‌صورت فایل .ics برای گوشی یا تقویم‌های دیگر ذخیره کنید');
     const exportBtn = new Gtk.Button({ label: 'ذخیره‌ی فایل ICS' });

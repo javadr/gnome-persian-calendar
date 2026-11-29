@@ -169,6 +169,11 @@
       <summary>Display official international events</summary>
       <description>Display official international events.</description>
     </key>
+    <key name="show-system-events" type="b">
+      <default>true</default>
+      <summary>Display system calendar events</summary>
+      <description>Show read-only events from GNOME Calendar / Evolution accounts.</description>
+    </key>
     <key name="personal-events" type="as">
       <default>[]</default>
       <summary>Personal events</summary>

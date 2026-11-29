@@ -4,6 +4,8 @@ import persianEvents from './events/persianEvents.js';
 import gregorianEvents from './events/gregorianEvents.js';
 import oldPersianEvents from './events/oldPersianEvents.js';
 import personalEvents from './events/personalEvents.js';
+import systemEvents from './events/systemEvents.js';
+import * as systemCalendar from './systemCalendar.js';
 
 export function Events(todayObj, schema) {
   this.todayObj = todayObj;
@@ -26,6 +28,9 @@ Events.prototype = {
     }
     if (this.schema.get_boolean('show-old-events')) {
       this._eventsList.push(new oldPersianEvents(Tarikh, this.todayObj));
+    }
+    if (this.schema.get_boolean('show-system-events')) {
+      this._eventsList.push(new systemEvents(Tarikh, this.todayObj, systemCalendar));
     }
     this._eventsList.push(new personalEvents(Tarikh, this.todayObj, this.schema.get_strv('personal-events')));
   },

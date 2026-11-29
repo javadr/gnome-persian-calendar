@@ -19,6 +19,7 @@ import * as Events from './Events.js';
 import * as tahvil from './tahvil.js';
 import * as file from './file.js';
 import * as sound from './sound.js';
+import * as systemCalendar from './systemCalendar.js';
 
 let _mainLable, _indicator, _prayTimeIs, messageTray, _timers;
 
@@ -641,6 +642,7 @@ export default class ShamsiCalendarExtension extends Extension {
     _indicator?.schema_all_change_signals.forEach(change_signal => {
       _indicator.schema.disconnect(change_signal);
     });
+    systemCalendar.stop();
     _indicator?.destroy();
 
     for (let i in _timers) GLib.Source.remove(_timers[i]);
