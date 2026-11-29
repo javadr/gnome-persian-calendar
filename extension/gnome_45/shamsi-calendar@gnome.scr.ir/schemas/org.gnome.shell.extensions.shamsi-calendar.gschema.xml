@@ -155,6 +155,21 @@
       <summary>Display official international events</summary>
       <description>Display official international events.</description>
     </key>
+    <key name="show-system-events" type="b">
+      <default>true</default>
+      <summary>Display system calendar events</summary>
+      <description>Show read-only events from GNOME Calendar / Evolution accounts.</description>
+    </key>
+    <key name="personal-events" type="as">
+      <default>[]</default>
+      <summary>Personal events</summary>
+      <description>Entries like "M/D title" (every year) or "Y/M/D title" (once), Persian dates.</description>
+    </key>
+    <key name="show-next-prayer" type="b">
+      <default>true</default>
+      <summary>Show next prayer time in the panel</summary>
+      <description>Append the next prayer name and time to the panel label.</description>
+    </key>
     <key name="show-old-events" type="b">
       <default>false</default>
       <summary>Display old Persian events</summary>

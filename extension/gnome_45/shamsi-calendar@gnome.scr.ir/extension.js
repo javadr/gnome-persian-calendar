@@ -19,6 +19,7 @@ import * as Events from './Events.js';
 import * as tahvil from './tahvil.js';
 import * as file from './file.js';
 import * as sound from './sound.js';
+import * as systemCalendar from './systemCalendar.js';
 const player = sound.player;
 
 let _mainLable, _indicator, _prayTimeIs, messageTray, _timers;
@@ -250,6 +251,7 @@ const Indicator = GObject.registerClass(
       });
       todayIcon.connect('clicked', function () {
         that._calendar._selectedDateObj.setNow();
+        that._calendar._picker = null;
         that._calendar._update();
       });
       actionButtons.add(todayIcon);
@@ -265,7 +267,9 @@ const Indicator = GObject.registerClass(
       this.menu.connect('open-state-changed', (menu, isOpen) => {
         if (isOpen) {
           that._calendar._selectedDateObj.setNow();
+          that._calendar._picker = null;
           that._calendar._update();
+          that._calendar.actor.grab_key_focus();
         }
       });
 
@@ -307,8 +311,7 @@ const Indicator = GObject.registerClass(
         _mainLable.set_style('color: ' + this.schema.get_string(_labelSchemaName(this.schema, events[1])));
       }
 
-      _mainLable.set_text(
-        Str.numbersFormat(
+      this._dateText = Str.numbersFormat(
           Str.dateStrFormat(
             this.schema.get_string('widget-format'),
             _dateObj.persianDay,
@@ -317,8 +320,8 @@ const Indicator = GObject.registerClass(
             _dateObj.dayOfWeek,
             'persian'
           )
-        )
-      );
+        );
+      this.updateNextPrayer();
 
       if (skip_notification) {
         let notifyTxt = "";
@@ -336,6 +339,34 @@ const Indicator = GObject.registerClass(
       }
 
       return true;
+    }
+
+    // «اذان ظهر ۱۲:۳۰» کنار تاریخ در نوار؛ اگر امروز وقتی نمانده، اولین وقت فردا
+    updateNextPrayer() {
+      let suffix = '';
+      if (this.schema.get_boolean('show-next-prayer')) {
+        try {
+          const PT = this.NewPrayTimes;
+          const coords = [this.schema.get_double('praytime-lat'), this.schema.get_double('praytime-lng')];
+          PT.setMethod(this.schema.get_string('praytime-calc-method-main'));
+          const now = new Date();
+          const nowMin = now.getHours() * 60 + now.getMinutes();
+          const pick = (times, after) => Object.keys(PT.persianMap)
+            .map((k) => [k, Str.timeStrToMinutes(times[k])])
+            .filter(([, m]) => Number.isFinite(m) && m > after)
+            .sort((a, b) => a[1] - b[1])[0];
+          let times = PT.getTimes(now, coords);
+          let next = pick(times, nowMin);
+          if (!next) {
+            times = PT.getTimes(new Date(now.getTime() + 86400000), coords);
+            next = pick(times, -1);
+          }
+          if (next) suffix = '  ·  ' + Str.numbersFormat(PT.persianMap[next[0]] + ' ' + times[next[0]]);
+        } catch (e) {
+          console.error('shamsi-calendar next prayer: ' + e);
+        }
+      }
+      _mainLable.set_text((this._dateText ?? '') + suffix);
     }
 
     checkPrayTime() {
@@ -483,10 +514,12 @@ export default class ShamsiCalendarExtension extends Extension {
           () => {
             // console.log(':::timer4')
             _indicator.updateDate();
+            _indicator.updateNextPrayer();
             return GLib.SOURCE_CONTINUE;
           }
         ))
         _indicator.updateDate();
+        _indicator.updateNextPrayer();
         return GLib.SOURCE_REMOVE;
       }
     ));
@@ -542,6 +575,7 @@ export default class ShamsiCalendarExtension extends Extension {
     _indicator?.schema.disconnect(_indicator.schema_theme_id_signal);
     _indicator?.schema.disconnect(_indicator.schema_widget_position_signal);
     _indicator?.schema.disconnect(_indicator.schema_window_position_signal);
+    systemCalendar.stop();
     _indicator?.destroy();
     for (let i in _timers) GLib.Source.remove(_timers[i]);
     _timers = null;

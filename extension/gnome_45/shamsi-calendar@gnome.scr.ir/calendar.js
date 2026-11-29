@@ -6,6 +6,7 @@ import { Str, getPrayTimeSetting, lucide } from './otherFunctions.js';
 import PrayTimes from './PrayTimes.js';
 import * as Tarikh from './Tarikh.js';
 import * as Events from './Events.js';
+import * as systemCalendar from './systemCalendar.js';
 import * as sound from './sound.js';
 const player = sound.player;
 
@@ -36,12 +37,19 @@ export class Calendar {
     this.actor.layout_manager.attach(this.actorRight, 1, 0, 1, 1);
 
     this.actorRight.connect('scroll-event', this._onScroll);
+    this.actor.can_focus = true;
+    this.actor.connect('key-press-event', this._onKeyPress);
 
     this._buildHeader();
 
     this._selectedDateObj = new Tarikh.TarikhObject();
     this._rtl = (Clutter.get_default_text_direction() === Clutter.TextDirection.RTL);
     this._selectedTab = this.schema.get_string('default-tab');
+    this._pevYearly = true;
+    this._picker = null;
+    if (this.schema.get_boolean('show-system-events')) {
+      systemCalendar.start(() => { if (this.actor.mapped) this._update(); });
+    }
   }
 
   _buildHeader = () => {
@@ -84,6 +92,13 @@ export class Calendar {
       style_class: 'shcalendar-month-label shcalendar-month-label' + this.themeID,
       x_align: Clutter.ActorAlign.CENTER,
       x_expand: true
+    });
+    this._monthLabel.reactive = true;
+    this._monthLabel.track_hover = true;
+    this._monthLabel.connect('button-press-event', () => {
+      this._picker = (this._picker === null) ? 'month' : (this._picker === 'month' ? 'year' : null);
+      this._update();
+      return Clutter.EVENT_STOP;
     });
     this._topBox.add(this._monthLabel);
 
@@ -129,6 +144,31 @@ export class Calendar {
     }
   }
 
+  // ←/→ روز، ↑/↓ هفته، PageUp/PageDown ماه، Home امروز (اگر ورودی متن فوکوس دارد دخالت نمی‌کنیم)
+  _onKeyPress = (actor, event) => {
+    if (event.get_source() instanceof Clutter.Text) return Clutter.EVENT_PROPAGATE;
+    const rtl = this._rtl ? -1 : 1;
+    let delta = 0;
+    switch (event.get_key_symbol()) {
+      case Clutter.KEY_Left: delta = rtl; break;
+      case Clutter.KEY_Right: delta = -rtl; break;
+      case Clutter.KEY_Up: delta = -7; break;
+      case Clutter.KEY_Down: delta = 7; break;
+      case Clutter.KEY_Page_Up: this._onPrevMonthButtonClicked(); return Clutter.EVENT_STOP;
+      case Clutter.KEY_Page_Down: this._onNextMonthButtonClicked(); return Clutter.EVENT_STOP;
+      case Clutter.KEY_Home:
+        this._selectedDateObj = new Tarikh.TarikhObject();
+        this._picker = null;
+        this._update();
+        return Clutter.EVENT_STOP;
+      default: return Clutter.EVENT_PROPAGATE;
+    }
+    if (this._picker) return Clutter.EVENT_PROPAGATE;
+    this._selectedDateObj.julianDay += delta;
+    this._update();
+    return Clutter.EVENT_STOP;
+  }
+
   _onPrevMonthButtonClicked = () => {
     let [y, m, d] = this._selectedDateObj.persian;
     if (m === 1) {
@@ -169,7 +209,36 @@ export class Calendar {
     this._update();
   }
 
+  // انتخاب‌گر ماه / سال به‌جای جدول روزها: کلیک روی عنوان، سال ← ماه ← بستن
+  _renderPicker = () => {
+    const children = this.actorRight.get_children();
+    for (let i = this._firstDayIndex; i < children.length; i++) children[i].destroy();
+    const [y, m, d] = this._selectedDateObj.persian;
+    const items = (this._picker === 'month')
+      ? Tarikh.mName.shamsi.slice(1, 13).map((name, i) => [name, i + 1])
+      : Array.from({ length: 12 }, (_, i) => [Str.numbersFormat(y - 5 + i), y - 5 + i]);
+    this._monthLabel.text = (this._picker === 'month') ? 'ماه را انتخاب کنید  ▾' : 'سال را انتخاب کنید  ▾';
+    items.forEach(([text, value], i) => {
+      const current = (this._picker === 'month') ? value === m : value === y;
+      const btn = new St.Button({
+        label: text,
+        x_expand: true,
+        style_class: 'shcalendar-day-button shcalendar-day-button' + this.themeID +
+          (current ? ' shcalendar-active-day' + this.themeID : ' shcalendar-notactive-day' + this.themeID)
+      });
+      btn.connect('clicked', () => {
+        const ny = (this._picker === 'year') ? value : y;
+        const nm = (this._picker === 'month') ? value : m;
+        this._selectedDateObj.persian = [ny, nm, Math.min(d, Tarikh.daysOfMonth_persian(ny, nm))];
+        this._picker = (this._picker === 'year') ? 'month' : null;
+        this._update();
+      });
+      this.actorRight.layout_manager.attach(btn, i % 3, 2 + Math.floor(i / 3), 1, 1);
+    });
+  }
+
   _update = () => {
+    if (this._picker) return this._renderPicker();
     let weekStart = parseInt(this.schema.get_string('week-start'));
     let dateDisplay = {
       persian: this.schema.get_boolean('persian-display'),
@@ -231,6 +300,11 @@ export class Calendar {
 
 
 
+    if (this.schema.get_boolean('show-system-events')) {
+      const [gy, gm, gd] = Tarikh.julianDay_to_gregorian(this._selectedDateObj.julianDay - this._selectedDateObj.persianDay + 1);
+      systemCalendar.setRange(new Date(gy, gm - 1, gd - 7).getTime() / 1000, new Date(gy, gm - 1, gd + 45).getTime() / 1000);
+    }
+
     // Start at the beginning of the week before the start of the month
     let iterObj = new Tarikh.TarikhObject();
     iterObj.julianDay = this._selectedDateObj.julianDay;
@@ -278,7 +352,9 @@ export class Calendar {
         style_class: 'shcalendar-pdate-day-txt'
       });
       if (eventStatus.persian.hasEvent) shamsiLabel.style_class += ' shcalendar-underline';
-      shamsiLabel.style_class += ((eventStatus.persian.isHoliday) ? ' shcalendar-txt-bold shcalendar-txt-red' : ' shcalendar-txt-pdate-color') + alpha + this.themeID;
+      const hasPersonal = alpha === '' && !eventStatus.persian.isHoliday && events[0].some((e) => e.personal);
+      shamsiLabel.style_class += (eventStatus.persian.isHoliday ? ' shcalendar-txt-bold shcalendar-txt-red'
+        : hasPersonal ? ' shcalendar-txt-bold shcalendar-txt-blue' : ' shcalendar-txt-pdate-color') + alpha + this.themeID;
 
       let ghamariLabel = new St.Label({
         text: ((dateDisplay.islamic) ? Str.numbersFormat(iterObj.islamicDay) : ' '),
@@ -441,7 +517,7 @@ export class Calendar {
             this._selectedDateObj.dayOfWeek,
             'islamic'
           )
-        ) + ' هجری قمری',
+        ) + ' هجری قمری  ' + this._moonPhase(this._selectedDateObj.julianDay),
         x_align: Clutter.ActorAlign.CENTER,
         x_expand: true,
         style_class: 'shcalendar-dates-show-label shcalendar-txt-hdate-color' + this.themeID
@@ -622,6 +698,31 @@ export class Calendar {
         _eventsBox.add(evLabel);
       }
 
+
+
+      // افزودن سریع رویداد شخصی برای روز انتخاب‌شده
+      const addRow = new St.BoxLayout({ style: 'margin-top: 6px;' });
+      const addEntry = new St.Entry({ hint_text: 'افزودن رویداد شخصی…', x_expand: true, style_class: 'shcalendar-font' });
+      const yearlyBtn = new St.Button({
+        label: this._pevYearly ? '↻ هر سال' : '۱× فقط امسال',
+        style_class: 'shcalendar-tab shcalendar-tab' + this.themeID
+      });
+      yearlyBtn.connect('clicked', () => {
+        this._pevYearly = !this._pevYearly;
+        yearlyBtn.label = this._pevYearly ? '↻ هر سال' : '۱× فقط امسال';
+      });
+      addEntry.clutter_text.connect('activate', () => {
+        const title = addEntry.text.replace(/\s+/g, ' ').trim();
+        if (!title) return;
+        const [y, m, d] = this._selectedDateObj.persian;
+        const list = this.schema.get_strv('personal-events');
+        list.push((this._pevYearly ? '' : y + '/') + m + '/' + d + ' ' + title);
+        this.schema.set_strv('personal-events', list);
+        this._update();
+      });
+      addRow.add_child(addEntry);
+      addRow.add_child(yearlyBtn);
+      _eventsBox.add_child(addRow);
 
 
     } else if (this._selectedTab === 'prayTimes') {
