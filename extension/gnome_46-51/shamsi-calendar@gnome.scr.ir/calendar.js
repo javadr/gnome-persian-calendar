@@ -166,6 +166,14 @@ export class Calendar {
     return Clutter.EVENT_STOP;
   }
 
+  // فاز ماه (تقریبی، از روی عمر ماه): 🌑🌒🌓🌔🌕🌖🌗🌘 و درصد روشنایی
+  _moonPhase = (jd) => {
+    const age = (((jd - 2451550.1) / 29.530588853) % 1 + 1) % 1;
+    const icons = ['🌑', '🌒', '🌓', '🌔', '🌕', '🌖', '🌗', '🌘'];
+    const lit = Math.round((1 - Math.cos(2 * Math.PI * age)) * 50);
+    return icons[Math.round(age * 8) % 8] + ' ' + Str.numbersFormat(lit) + '٪';
+  }
+
   _onPrevMonthButtonClicked = () => {
     let [y, m, d] = this._selectedDateObj.persian;
     if (m === 1) {
@@ -523,7 +531,7 @@ export class Calendar {
             this._selectedDateObj.dayOfWeek,
             'islamic'
           )
-        ) + ' هجری قمری',
+        ) + ' هجری قمری  ' + this._moonPhase(this._selectedDateObj.julianDay),
         x_align: Clutter.ActorAlign.CENTER,
         x_expand: true,
         style_class: 'shcalendar-dates-show-label shcalendar-txt-hdate-color' + this.cssThemeID

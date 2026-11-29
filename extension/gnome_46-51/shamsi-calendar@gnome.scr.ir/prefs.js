@@ -8,6 +8,7 @@ import { ExtensionPreferences } from 'resource:///org/gnome/Shell/Extensions/js/
 import { Str, getPrayTimeSetting, lucide } from './otherFunctions.js';
 import PrayTimes from './PrayTimes.js';
 import * as Tarikh from './Tarikh.js';
+import * as Events from './Events.js';
 import * as Cities from './cities.js';
 import * as sound from './sound.js';
 
@@ -118,6 +119,11 @@ class App {
     this._switch(g, 'show-islamic-events', 'هجری قمری', 'مناسبت‌های رسمی کشور');
     this._switch(g, 'show-gregorian-events', 'میلادی (جهانی)', 'مناسبت‌های رسمی کشور');
     this._switch(g, 'show-old-events', 'ایران باستان', 'مناسبت‌های غیر رسمی');
+
+    g = this._group(page.events, 'خروجی تقویم', 'مناسبت‌های فعال (و شخصی) امسال و سال بعد را به‌صورت فایل .ics برای گوشی یا تقویم‌های دیگر ذخیره کنید');
+    const exportBtn = new Gtk.Button({ label: 'ذخیره‌ی فایل ICS' });
+    exportBtn.connect('clicked', () => this._exportIcs(window));
+    this._buttonRow(g, 'خروجی ICS', 'همه‌ی مناسبت‌هایی که در بالا فعال کرده‌اید', exportBtn);
 
     g = this._group(page.events, 'رویدادهای شخصی', 'برای افزودن، در پنجره‌ی تقویم روی تب «مناسبت‌ها» بنویسید. ★ = شخصی');
     let pevRows = [];
@@ -770,6 +776,38 @@ class App {
       row.connect('activated', () => Gtk.show_uri(window, url, Gdk.CURRENT_TIME));
       g.add(row);
     });
+  }
+
+  _exportIcs(window) {
+    const chooser = new Gtk.FileChooserNative({
+      title: 'ذخیره‌ی مناسبت‌ها', transient_for: window, modal: true,
+      action: Gtk.FileChooserAction.SAVE
+    });
+    chooser.set_current_name('shamsi-calendar.ics');
+    chooser.connect('response', (native, response) => {
+      if (response !== Gtk.ResponseType.ACCEPT) return;
+      const y0 = new Tarikh.TarikhObject().persianYear;
+      const pad = (n) => String(n).padStart(2, '0');
+      const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//shamsi-calendar//FA', 'CALSCALE:GREGORIAN'];
+      for (let jd = Tarikh.persian_to_julianDay(y0, 1, 1); jd < Tarikh.persian_to_julianDay(y0 + 2, 1, 1); jd++) {
+        const day = new Tarikh.TarikhObject();
+        day.julianDay = jd;
+        const next = new Tarikh.TarikhObject();
+        next.julianDay = jd + 1;
+        const ymd = (o) => '' + o.gregorianYear + pad(o.gregorianMonth) + pad(o.gregorianDay);
+        new Events.Events(day, this.schema).getEvents()[0].forEach((ev, i) => {
+          lines.push('BEGIN:VEVENT', 'UID:' + ymd(day) + '-' + i + '@shamsi-calendar',
+            'DTSTAMP:' + ymd(new Tarikh.TarikhObject()) + 'T000000Z',
+            'DTSTART;VALUE=DATE:' + ymd(day), 'DTEND;VALUE=DATE:' + ymd(next),
+            'SUMMARY:' + ev.event.replace(/\s+/g, ' ').trim().replace(/([,;\\])/g, '\\$1'),
+            'END:VEVENT');
+        });
+      }
+      lines.push('END:VCALENDAR');
+      native.get_file().replace_contents((lines.join('\r\n') + '\r\n'), null, false, Gio.FileCreateFlags.REPLACE_DESTINATION, null);
+    });
+    this.el['ics-chooser'] = chooser; // keep a reference alive
+    chooser.show();
   }
 
   _group(page, title, description) {
