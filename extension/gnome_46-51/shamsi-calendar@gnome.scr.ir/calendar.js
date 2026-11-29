@@ -710,6 +710,7 @@ export class Calendar {
         _eventsBox.add_child(evLabelB);
       }
 
+      let startEdit = null; // پر می‌شود وقتی ورودی افزودن ساخته شد
       for (let evObj of selectedDateEvents[0]) {
         let evLabel = new St.Label({
           text: Str.numbersFormat(evObj.symbol + ' ' + evObj.event),
@@ -720,7 +721,22 @@ export class Calendar {
         evLabel.clutter_text.line_wrap = true;
         evLabel.clutter_text.line_wrap_mode = Pango.WrapMode.WORD_CHAR;
         evLabel.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
-        _eventsBox.add_child(evLabel);
+        if (!evObj.raw) { _eventsBox.add_child(evLabel); continue; }
+        // رویداد شخصی: ✎ ویرایش (متن به ورودی پایین می‌رود) و ✕ حذف
+        const raw = evObj.raw;
+        const row = new St.BoxLayout();
+        const mini = (label, cb) => {
+          const b = new St.Button({ label, style_class: 'shcalendar-tab shcalendar-tab' + this.cssThemeID });
+          b.connect('clicked', cb);
+          return b;
+        };
+        row.add_child(mini('✕', () => {
+          this.schema.set_strv('personal-events', this.schema.get_strv('personal-events').filter((x) => x !== raw));
+          this._update();
+        }));
+        row.add_child(mini('✎', () => startEdit(raw)));
+        row.add_child(evLabel);
+        _eventsBox.add_child(row);
       }
 
       // افزودن سریع رویداد شخصی برای روز انتخاب‌شده
@@ -741,10 +757,22 @@ export class Calendar {
         title = title.replace(/^[۰-۹]{1,2}:[۰-۹]{2}(?= )/, (t) => t.replace(/[۰-۹]/g, (c) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(c)));
         const [y, m, d] = this._selectedDateObj.persian;
         const list = this.schema.get_strv('personal-events');
-        list.push((this._pevYearly ? '' : y + '/') + m + '/' + d + ' ' + title);
+        const item = (this._pevYearly ? '' : y + '/') + m + '/' + d + ' ' + title;
+        const at = editing ? list.indexOf(editing) : -1;
+        if (at >= 0) list[at] = item; else list.push(item);
+        editing = null;
         this.schema.set_strv('personal-events', list);
         this._update();
       });
+      let editing = null;
+      startEdit = (raw) => {
+        editing = raw;
+        addEntry.text = raw.replace(/^(?:\d+\/)?\d+\/\d+ /, '');
+        this._pevYearly = !/^\d+\/\d+\/\d+ /.test(raw);
+        yearlyBtn.label = this._pevYearly ? '↻ هر سال' : '۱× فقط امسال';
+        addEntry.hint_text = 'ویرایش — Enter برای ذخیره (روی روز انتخاب‌شده)';
+        addEntry.grab_key_focus();
+      };
       addRow.add_child(addEntry);
       addRow.add_child(yearlyBtn);
       _eventsBox.add_child(addRow);

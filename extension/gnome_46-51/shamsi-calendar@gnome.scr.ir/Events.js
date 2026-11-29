@@ -67,6 +67,7 @@ Events.prototype = {
           type: el.type,
           symbol: el.symbol ?? sym[el.type],
           personal: !!el.personal,
+          raw: events[i][3],
           event: event,
           shadi: events[i][2],
           holiday: events[i][1]
