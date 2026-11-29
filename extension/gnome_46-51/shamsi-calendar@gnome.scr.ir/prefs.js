@@ -9,6 +9,7 @@ import { Str, getPrayTimeSetting, lucide } from './otherFunctions.js';
 import PrayTimes from './PrayTimes.js';
 import * as Tarikh from './Tarikh.js';
 import * as Events from './Events.js';
+import { parsePersonal } from './events/personalEvents.js';
 import * as Cities from './cities.js';
 import * as sound from './sound.js';
 
@@ -134,6 +135,14 @@ class App {
     this._combo(g, 'reminder-minutes', 'یادآوری رویداد ساعت‌دار', [
       ['-1', 'خاموش'], ['0', 'در لحظه‌ی شروع'], ['5', '۵ دقیقه قبل'], ['10', '۱۰ دقیقه قبل'],
       ['15', '۱۵ دقیقه قبل'], ['30', '۳۰ دقیقه قبل'], ['60', '۱ ساعت قبل']], { type: 'int' });
+    const backupBtn = new Gtk.Button({ label: 'ذخیره', valign: Gtk.Align.CENTER });
+    backupBtn.connect('clicked', () => this._backupPersonal(window));
+    const restoreBtn = new Gtk.Button({ label: 'بازیابی', valign: Gtk.Align.CENTER });
+    restoreBtn.connect('clicked', () => this._restorePersonal(window));
+    const backupRow = new Adw.ActionRow({ title: 'پشتیبان‌گیری', subtitle: 'ذخیره و بازیابی رویدادهای شخصی (فایل JSON)' });
+    backupRow.add_suffix(backupBtn);
+    backupRow.add_suffix(restoreBtn);
+    g.add(backupRow);
     let pevRows = [];
     const renderPersonal = () => {
       pevRows.forEach((r) => g.remove(r));
@@ -784,6 +793,52 @@ class App {
       row.connect('activated', () => Gtk.show_uri(window, url, Gdk.CURRENT_TIME));
       g.add(row);
     });
+  }
+
+  _backupPersonal(window) {
+    const chooser = new Gtk.FileChooserNative({
+      title: 'ذخیره‌ی پشتیبان رویدادهای شخصی', transient_for: window, modal: true,
+      action: Gtk.FileChooserAction.SAVE
+    });
+    chooser.set_current_name('shamsi-calendar-personal-events.json');
+    chooser.connect('response', (native, response) => {
+      if (response !== Gtk.ResponseType.ACCEPT) return;
+      const json = JSON.stringify({ personalEvents: this.schema.get_strv('personal-events') }, null, 2);
+      native.get_file().replace_contents(json, null, false, Gio.FileCreateFlags.REPLACE_DESTINATION, null);
+    });
+    this.el['backup-chooser'] = chooser; // keep a reference alive
+    chooser.show();
+  }
+
+  // ورودی‌های نامعتبر نادیده گرفته می‌شوند و موارد تکراری اضافه نمی‌شوند
+  _restorePersonal(window) {
+    const chooser = new Gtk.FileChooserNative({
+      title: 'بازیابی رویدادهای شخصی', transient_for: window, modal: true,
+      action: Gtk.FileChooserAction.OPEN
+    });
+    chooser.connect('response', (native, response) => {
+      if (response !== Gtk.ResponseType.ACCEPT) return;
+      let added = 0;
+      try {
+        const [, bytes] = native.get_file().load_contents(null);
+        const data = JSON.parse(new TextDecoder().decode(bytes));
+        const incoming = Array.isArray(data) ? data : data.personalEvents;
+        const list = this.schema.get_strv('personal-events');
+        for (const item of incoming) {
+          if (typeof item !== 'string' || !parsePersonal(item) || list.includes(item)) continue;
+          list.push(item);
+          added++;
+        }
+        this.schema.set_strv('personal-events', list);
+      } catch (e) {
+        console.error('shamsi-calendar restore failed: ' + e);
+        window.add_toast(new Adw.Toast({ title: 'فایل پشتیبان معتبر نیست' }));
+        return;
+      }
+      window.add_toast(new Adw.Toast({ title: added + ' رویداد بازیابی شد' }));
+    });
+    this.el['restore-chooser'] = chooser; // keep a reference alive
+    chooser.show();
   }
 
   _exportIcs(window) {
