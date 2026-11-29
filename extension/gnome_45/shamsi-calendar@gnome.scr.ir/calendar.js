@@ -219,6 +219,23 @@ export class Calendar {
   }
 
   // انتخاب‌گر ماه / سال به‌جای جدول روزها: کلیک روی عنوان، سال ← ماه ← بستن
+  // «۵ روز تا <نام تعطیلی>»: اولین رویداد تعطیل رسمی از امروز تا ۱۳ ماه بعد؛ روزی یک‌بار حساب و نگه‌داری می‌شود
+  _nextHolidayText = (nowObj) => {
+    if (this._holidayCache?.jd === nowObj.julianDay) return this._holidayCache.text;
+    let text = '';
+    const day = new Tarikh.TarikhObject();
+    for (let i = 0; i < 400 && !text; i++) {
+      day.julianDay = nowObj.julianDay + i;
+      const ev = new Events.Events(day, this.schema).getEvents()[0].find((e) => e.holiday);
+      if (!ev) continue;
+      const title = ev.event.replace(/\s+/g, ' ').trim();
+      const short = title.length > 38 ? title.slice(0, 37) + '…' : title;
+      text = Str.numbersFormat(i === 0 ? 'امروز تعطیل است: ' + short : i === 1 ? 'فردا تعطیل است: ' + short : i + ' روز تا ' + short);
+    }
+    this._holidayCache = { jd: nowObj.julianDay, text };
+    return text;
+  }
+
   // جست‌وجوی مناسبت‌ها در سال شمسی انتخاب‌شده؛ نتیجه‌ها با کلیک به همان روز می‌روند
   // shortcut: فقط همین سال شمسی جست‌وجو می‌شود، برای چند سال حلقه را گسترش دهید
   _searchEvents = (query) => {
@@ -547,6 +564,17 @@ export class Calendar {
       style_class: 'shcalendar-dates-show-label shcalendar-txt-pdate-color' + this.themeID
     });
     _datesBox.add(dateLabel);
+
+    const nextHoliday = this._nextHolidayText(nowObj);
+    if (nextHoliday) {
+      _datesBox.add_child(new St.Label({
+        text: nextHoliday,
+        x_align: Clutter.ActorAlign.CENTER,
+        x_expand: true,
+        style: 'font-size: 0.85em;',
+        style_class: 'shcalendar-dates-show-label shcalendar-txt-red' + this.themeID
+      }));
+    }
 
 
     // add persian date
