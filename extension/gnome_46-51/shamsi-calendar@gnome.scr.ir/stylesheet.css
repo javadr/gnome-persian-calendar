@@ -607,3 +607,18 @@
 .shcalendar-praytimes-azan-thm1:hover {
   background-color: #690125;
 }
+/* دسترس‌پذیری: وقتی «کنتراست بالا» در تنظیمات گنوم روشن است */
+.shcalendar-hc .shcalendar-day-button-thm0 { border: 2px solid #ffffff; }
+.shcalendar-hc .shcalendar-day-button-thm1 { border: 2px solid #000000; }
+.shcalendar-hc .shcalendar-other-month-day-thm0 { border: 2px solid #8a8a8a; }
+.shcalendar-hc .shcalendar-other-month-day-thm1 { border: 2px solid #6a6a6a; }
+.shcalendar-hc .shcalendar-txt-pdate-color-alpha-thm0,
+.shcalendar-hc .shcalendar-txt-hdate-color-alpha-thm0,
+.shcalendar-hc .shcalendar-txt-gdate-color-alpha-thm0 { color: #ffffff; }
+.shcalendar-hc .shcalendar-txt-pdate-color-alpha-thm1,
+.shcalendar-hc .shcalendar-txt-hdate-color-alpha-thm1,
+.shcalendar-hc .shcalendar-txt-gdate-color-alpha-thm1 { color: #000000; }
+
+/* دسترس‌پذیری: وقتی اندازه‌ی متن سیستم بزرگ‌تر از ۱٫۲۵ است، سلول‌ها فشرده‌تر می‌شوند تا پنجره از صفحه بیرون نزند */
+.shcalendar-large-text .shcalendar-day-button { min-width: 3em; }
+.shcalendar-large-text .shcalendar-day-heading { min-width: 3em; }

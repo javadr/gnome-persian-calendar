@@ -1,6 +1,7 @@
 import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 import Pango from 'gi://Pango';
+import Gio from 'gi://Gio';
 
 import { Str, getPrayTimeSetting, lucide } from './otherFunctions.js';
 import PrayTimes from './PrayTimes.js';
@@ -40,6 +41,8 @@ export class Calendar {
     this.actor.can_focus = true;
     this.actor.connect('key-press-event', this._onKeyPress);
 
+    this._watchAccessibility();
+
     this._buildHeader();
 
     this._selectedDateObj = new Tarikh.TarikhObject();
@@ -49,6 +52,24 @@ export class Calendar {
     this._picker = null;
     if (this.schema.get_boolean('show-system-events')) {
       systemCalendar.start(() => { if (this.actor.mapped) this._update(); });
+    }
+  }
+
+  // کنتراست بالا و متن بزرگ از تنظیمات گنوم خوانده می‌شود و زنده اعمال می‌شود
+  _watchAccessibility = () => {
+    try {
+      const a11y = new Gio.Settings({ schema: 'org.gnome.desktop.a11y.interface' });
+      const iface = new Gio.Settings({ schema: 'org.gnome.desktop.interface' });
+      const apply = () => {
+        const toggle = (cls, on) => on ? this.actor.add_style_class_name(cls) : this.actor.remove_style_class_name(cls);
+        toggle('shcalendar-hc', a11y.get_boolean('high-contrast'));
+        toggle('shcalendar-large-text', iface.get_double('text-scaling-factor') > 1.25);
+      };
+      apply();
+      const ids = [[a11y, a11y.connect('changed::high-contrast', apply)], [iface, iface.connect('changed::text-scaling-factor', apply)]];
+      this.actor.connect('destroy', () => ids.forEach(([s, id]) => s.disconnect(id)));
+    } catch (e) {
+      console.error('shamsi-calendar accessibility settings: ' + e);
     }
   }
 
