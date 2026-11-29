@@ -94,6 +94,11 @@
       <description>Custom font name</description>
     </key>
 
+    <key name="show-next-prayer" type="b">
+      <default>true</default>
+      <summary>Show next prayer time in the panel</summary>
+      <description>Append the next prayer name and time to the panel label.</description>
+    </key>
     <key name="startup-notification" type="b">
       <default>true</default>
       <summary>Startup Notification</summary>
