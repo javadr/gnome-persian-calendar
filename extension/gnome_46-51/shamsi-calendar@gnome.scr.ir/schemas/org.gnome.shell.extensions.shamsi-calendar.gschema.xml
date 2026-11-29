@@ -164,6 +164,11 @@
       <summary>Display official international events</summary>
       <description>Display official international events.</description>
     </key>
+    <key name="personal-events" type="as">
+      <default>[]</default>
+      <summary>Personal events</summary>
+      <description>Entries like "M/D title" (every year) or "Y/M/D title" (once), Persian dates.</description>
+    </key>
     <key name="show-old-events" type="b">
       <default>false</default>
       <summary>Display old Persian events</summary>

@@ -43,6 +43,7 @@ export class Calendar {
     this._selectedDateObj = new Tarikh.TarikhObject();
     this._rtl = (Clutter.get_default_text_direction() === Clutter.TextDirection.RTL);
     this._selectedTab = this.schema.get_string('default-tab');
+    this._pevYearly = true;
   }
 
   _buildHeader = () => {
@@ -639,6 +640,29 @@ export class Calendar {
         _eventsBox.add_child(evLabel);
       }
 
+      // افزودن سریع رویداد شخصی برای روز انتخاب‌شده
+      const addRow = new St.BoxLayout({ style: 'margin-top: 6px;' });
+      const addEntry = new St.Entry({ hint_text: 'افزودن رویداد شخصی…', x_expand: true, style_class: 'shcalendar-font' });
+      const yearlyBtn = new St.Button({
+        label: this._pevYearly ? '↻ هر سال' : '۱× فقط امسال',
+        style_class: 'shcalendar-tab shcalendar-tab' + this.cssThemeID
+      });
+      yearlyBtn.connect('clicked', () => {
+        this._pevYearly = !this._pevYearly;
+        yearlyBtn.label = this._pevYearly ? '↻ هر سال' : '۱× فقط امسال';
+      });
+      addEntry.clutter_text.connect('activate', () => {
+        const title = addEntry.text.replace(/\s+/g, ' ').trim();
+        if (!title) return;
+        const [y, m, d] = this._selectedDateObj.persian;
+        const list = this.schema.get_strv('personal-events');
+        list.push((this._pevYearly ? '' : y + '/') + m + '/' + d + ' ' + title);
+        this.schema.set_strv('personal-events', list);
+        this._update();
+      });
+      addRow.add_child(addEntry);
+      addRow.add_child(yearlyBtn);
+      _eventsBox.add_child(addRow);
 
 
     } else if (this._selectedTab === 'prayTimes') {

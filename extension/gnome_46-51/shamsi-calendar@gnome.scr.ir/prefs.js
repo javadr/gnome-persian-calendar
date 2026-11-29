@@ -1,6 +1,7 @@
 import Adw from 'gi://Adw';
 import Gtk from 'gi://Gtk';
 import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
 import Gdk from 'gi://Gdk';
 import { ExtensionPreferences } from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
@@ -116,6 +117,26 @@ class App {
     this._switch(g, 'show-islamic-events', 'هجری قمری', 'مناسبت‌های رسمی کشور');
     this._switch(g, 'show-gregorian-events', 'میلادی (جهانی)', 'مناسبت‌های رسمی کشور');
     this._switch(g, 'show-old-events', 'ایران باستان', 'مناسبت‌های غیر رسمی');
+
+    g = this._group(page.events, 'رویدادهای شخصی', 'برای افزودن، در پنجره‌ی تقویم روی تب «مناسبت‌ها» بنویسید. ★ = شخصی');
+    let pevRows = [];
+    const renderPersonal = () => {
+      pevRows.forEach((r) => g.remove(r));
+      pevRows = this.schema.get_strv('personal-events').map((item, idx) => {
+        const row = new Adw.ActionRow({ title: GLib.markup_escape_text(item.replace(/^((\d+\/)?\d+\/\d+) (.*)$/, '$3'), -1), subtitle: item.replace(/^((\d+\/)?\d+\/\d+) .*$/, '$1') });
+        const del = new Gtk.Button({ icon_name: 'user-trash-symbolic', valign: Gtk.Align.CENTER, css_classes: ['flat'], tooltip_text: 'حذف' });
+        del.connect('clicked', () => {
+          const list = this.schema.get_strv('personal-events');
+          list.splice(idx, 1);
+          this.schema.set_strv('personal-events', list);
+        });
+        row.add_suffix(del);
+        g.add(row);
+        return row;
+      });
+    };
+    this.schema.connect('changed::personal-events', renderPersonal);
+    renderPersonal();
 
     // ───────── Week ─────────
     const weekDays = ['شنبه', 'یک‌شنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنج‌شنبه', 'جمعه'];
