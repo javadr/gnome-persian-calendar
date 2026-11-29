@@ -8,7 +8,7 @@ major=$(gnome-shell --version | sed -nE 's/.*GNOME Shell ([0-9]+).*/\1/ip;q')
 
 case $major in
 	45)      dirName=gnome_45 ;;
-	4[6-9]|50) dirName=gnome_46-50 ;;
+	4[6-9]|[5-9][0-9]) dirName=gnome_46-51 ;;
 	*) echo "GNOME $major is not supported! Please update the extension"; exit 1 ;;
 esac
 

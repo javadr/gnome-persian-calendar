@@ -140,6 +140,14 @@
   text-align: center;
 }
 
+.shcalendar-week-number {
+  min-width: 0;
+  width: 1.2em;
+  padding: 0;
+  margin: 0;
+  font-size: 0.8em;
+}
+
 .shcalendar-day-heading-thm0 {
   color: #9c9c84;
 }
@@ -161,6 +169,7 @@
 }
 
 .shcalendar-events-scrollable {
+  height: 0;
   width: 22em;
   max-height: 19em;
 }
@@ -516,13 +525,6 @@
   font-size: 1em;
   margin: 0;
   padding: 0;
-}
-
-.shcalendar-extra-height {
-  min-height: 3.7em;
-  /* (min-height + 2*margin + 2*padding) */
-  min-width: 4.4em;
-  /* (min-width + 2*margin + 2*padding) */
 }
 
 .shcalendar-day-button {

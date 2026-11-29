@@ -24,6 +24,7 @@ export class Calendar {
     this.actorLeft = new St.Widget({
       style_class: 'shcalendar-actor-left shcalendar-actor-left' + this.cssThemeID,
       layout_manager: new Clutter.GridLayout(),
+      y_expand: true,
       reactive: true
     });
 
@@ -366,7 +367,8 @@ export class Calendar {
         const doy = (m < 7) ? (m - 1) * 31 + d : 186 + (m - 7) * 30 + d;
         const weekLabel = new St.Label({
           text: Str.numbersFormat(Math.floor((doy - 1) / 7) + 1),
-          style_class: 'shcalendar-day-heading shcalendar-day-heading' + this.cssThemeID
+          style_class: 'shcalendar-day-heading shcalendar-day-heading' + this.cssThemeID + ' shcalendar-week-number',
+          y_align: Clutter.ActorAlign.CENTER
         });
         const [wl, wt, ww, wh] = this._rotate(7, row, 1, 1, this.schema);
         this.actorRight.layout_manager.attach(weekLabel, wl, wt, ww, wh);
@@ -392,13 +394,8 @@ export class Calendar {
     }
 
 
-    if (row === 6) {
-      let [left, top, width, height] = this._rotate(0, ++row, 7, 1, this.schema);
-      this.actorRight.layout_manager.attach(new St.Label({ text: " ", style_class: 'shcalendar-extra-height' }), left, top, width, height);
-    }
 
-
-    let _datesBox = new St.BoxLayout({ vertical: true, style_class: 'shcalendar-dates-show ' + selectedDateStyleClass });
+    let _datesBox = new St.BoxLayout({ orientation: Clutter.Orientation.VERTICAL, style_class: 'shcalendar-dates-show ' + selectedDateStyleClass });
     this.actorLeft.layout_manager.attach(_datesBox, 0, 0, 1, 1);
 
     let rooz = this._selectedDateObj.julianDay - nowObj.julianDay;
@@ -576,7 +573,8 @@ export class Calendar {
       overlay_scrollbars: true,
       enable_mouse_scrolling: true,
       hscrollbar_policy: 2,
-      style_class: 'shcalendar-events-scrollable'
+      style_class: 'shcalendar-events-scrollable',
+      y_expand: true
     });
     this.actorLeft.layout_manager.attach(_scrollBox, 0, ++evTopPosition, 1, 1);
     let ehtiyatShow = this.schema.get_boolean('praytime-ehtiyat-show');
@@ -585,7 +583,7 @@ export class Calendar {
 
 
 
-      let _eventsBox = new St.BoxLayout({ vertical: true, style_class: 'shcalendar-events-layout' });
+      let _eventsBox = new St.BoxLayout({ orientation: Clutter.Orientation.VERTICAL, style_class: 'shcalendar-events-layout' });
       _scrollBox.add_child(_eventsBox);
 
       if (
@@ -648,7 +646,7 @@ export class Calendar {
       // add praytimes box for selected date
       let _prayBox_v = new St.BoxLayout({
         style_class: 'shcalendar-praytimes-container',
-        vertical: true,
+        orientation: Clutter.Orientation.VERTICAL,
         x_expand: true,
         x_align: Clutter.ActorAlign.CENTER
       });
@@ -801,7 +799,7 @@ export class Calendar {
           fromIslamic: 2
         };
         let _activeConverter = ConverterTypes.fromPersian;
-        let convertedDatesVbox = new St.BoxLayout({ vertical: true });
+        let convertedDatesVbox = new St.BoxLayout({ orientation: Clutter.Orientation.VERTICAL });
         let converterYear = new St.Entry({
           name: 'year',
           hint_text: 'سال',
@@ -996,7 +994,7 @@ export class Calendar {
         converterMonth.clutter_text.connect('text-changed', () => _onModifyConverter());
         converterDay.clutter_text.connect('text-changed', () => _onModifyConverter());
 
-        let converterVbox = new St.BoxLayout({ style_class: 'shcalendar-font', vertical: true, x_expand: true });
+        let converterVbox = new St.BoxLayout({ style_class: 'shcalendar-font', orientation: Clutter.Orientation.VERTICAL, x_expand: true });
 
         let middleBox = new St.BoxLayout({ style_class: 'shcalendar-converter-box', x_expand: true });
 

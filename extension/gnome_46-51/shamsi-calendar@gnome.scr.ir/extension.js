@@ -150,7 +150,7 @@ const Indicator = GObject.registerClass(
 
       this._todayJD = '';
 
-      let vbox = new St.BoxLayout({ vertical: true, style_class: 'shcalendar-font' });
+      let vbox = new St.BoxLayout({ orientation: Clutter.Orientation.VERTICAL, style_class: 'shcalendar-font' });
       let calendar = new PopupMenu.PopupBaseMenuItem({
         activate: false,
         hover: false,
@@ -166,7 +166,6 @@ const Indicator = GObject.registerClass(
       vbox.add_child(this._calendar.actor);
 
       let actionButtons = new St.BoxLayout({
-        vertical: false,
         style_class: 'shcalendar shcalendar' + this._cssThemeID + ' shcalendar-font shcalendar-bottom-menu shcalendar-bottom-menu' + this._cssThemeID
       });
       vbox.add_child(actionButtons);

@@ -22,6 +22,7 @@ export class Calendar {
     });
     this.actorLeft = new St.Widget({
       style_class: 'shcalendar-actor-left shcalendar-actor-left' + this.themeID,
+      y_expand: true,
       layout_manager: new Clutter.GridLayout(),
       reactive: true
     });
@@ -378,11 +379,6 @@ export class Calendar {
     }
 
 
-    if (row === 6) {
-      let [left, top, width, height] = this._rotate(0, ++row, 7, 1, this.schema);
-      this.actorRight.layout_manager.attach(new St.Label({ text: " ", style_class: 'shcalendar-extra-height' }), left, top, width, height);
-    }
-
 
     let _datesBox = new St.BoxLayout({ vertical: true, style_class: 'shcalendar-dates-show ' + selectedDateStyleClass });
     this.actorLeft.layout_manager.attach(_datesBox, 0, 0, 1, 1);
@@ -562,7 +558,8 @@ export class Calendar {
       overlay_scrollbars: true,
       enable_mouse_scrolling: true,
       hscrollbar_policy: 2,
-      style_class: 'shcalendar-events-scrollable'
+      style_class: 'shcalendar-events-scrollable',
+      y_expand: true
     });
     this.actorLeft.layout_manager.attach(_scrollBox, 0, ++evTopPosition, 1, 1);
     if (this._selectedTab === 'events') {

@@ -135,6 +135,7 @@
   min-width: 22em;
 }
 .shcalendar-events-scrollable {
+  height: 0;
   width: 22em;
   max-height: 19em;
 }
@@ -440,10 +441,6 @@
   padding: 0;
 }
 
-.shcalendar-extra-height {
-  min-height: 3.7em; /* (min-height + 2*margin + 2*padding) */
-  min-width: 4.4em; /* (min-width + 2*margin + 2*padding) */
-}
 .shcalendar-day-button {
   direction: ltr;
   min-height: 3.3em;
