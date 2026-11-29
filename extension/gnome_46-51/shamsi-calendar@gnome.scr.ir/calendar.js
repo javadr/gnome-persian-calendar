@@ -317,7 +317,9 @@ export class Calendar {
         style_class: 'shcalendar-pdate-day-txt'
       });
       if (eventStatus.persian.hasEvent) shamsiLabel.style_class += ' shcalendar-underline';
-      shamsiLabel.style_class += ((eventStatus.persian.isHoliday) ? ' shcalendar-txt-bold shcalendar-txt-red' : ' shcalendar-txt-pdate-color') + alpha + this.cssThemeID;
+      const hasPersonal = alpha === '' && !eventStatus.persian.isHoliday && events[0].some((e) => e.personal);
+      shamsiLabel.style_class += (eventStatus.persian.isHoliday ? ' shcalendar-txt-bold shcalendar-txt-red'
+        : hasPersonal ? ' shcalendar-txt-bold shcalendar-txt-blue' : ' shcalendar-txt-pdate-color') + alpha + this.cssThemeID;
 
       let ghamariLabel = new St.Label({
         text: ((dateDisplay.islamic) ? Str.numbersFormat(iterObj.islamicDay) : ' '),

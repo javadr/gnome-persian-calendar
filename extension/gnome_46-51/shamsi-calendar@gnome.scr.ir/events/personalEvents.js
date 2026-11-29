@@ -3,6 +3,7 @@ export default class evList {
   constructor(Tarikh, todayObj, list) {
     this.type = 'persian';
     this.symbol = '★';
+    this.personal = true;
     this.events = [[], [], [], [], [], [], [], [], [], [], [], [], []];
     for (const s of list) {
       const m = /^(?:(\d+)\/)?(\d+)\/(\d+) (.+)$/.exec(s);

@@ -61,6 +61,7 @@ Events.prototype = {
         this._events[this._events.length] = {
           type: el.type,
           symbol: el.symbol ?? sym[el.type],
+          personal: !!el.personal,
           event: event,
           shadi: events[i][2],
           holiday: events[i][1]
