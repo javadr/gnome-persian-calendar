@@ -1,1 +1,32 @@
 _etc
+
+# AI-assistant / agent tooling
+.serena/
+.claude/
+CLAUDE.md
+.cursor/
+.cursorrules
+.aider*
+.codebase-memory/
+.graphify/
+graphify-out/
+.headroom/
+.mcp.json
+
+# editors / OS
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+# local env / temp
+.env
+.env.*
+*.log
+*.tmp
+*.bak
+*.orig
+*.rej
+node_modules/
