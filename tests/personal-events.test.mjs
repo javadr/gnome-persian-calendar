@@ -45,3 +45,12 @@ const ics = ['BEGIN:VCALENDAR', 'BEGIN:VEVENT', 'DTSTART;VALUE=DATE:20261206', '
 assert.deepEqual(parseIcs(ics), ['9/15 Birthday, Ali', 'w1 9:30 Standup', '+14@1405/9/16 Gym']);
 assert.ok(parseIcs(ics).every((i) => parsePersonal(i)));
 console.log('ok ics');
+
+// Qibla (reference bearings from public qibla tables, ±2°)
+import { qiblaBearing, qiblaText } from '../extension/gnome_46-51/shamsi-calendar@gnome.scr.ir/qibla.js';
+const near = (a, b) => assert.ok(Math.abs(a - b) < 2, a + ' vs ' + b);
+near(qiblaBearing(35.6892, 51.389), 217);   // Tehran
+near(qiblaBearing(40.7128, -74.006), 58.5); // New York
+near(qiblaBearing(51.5074, -0.1278), 119);  // London
+assert.equal(qiblaText(35.6892, 51.389), '↙ جنوب غربی (218°)');
+console.log('ok qibla');

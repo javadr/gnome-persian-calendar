@@ -8,6 +8,7 @@ import PrayTimes from './PrayTimes.js';
 import * as Tarikh from './Tarikh.js';
 import * as Events from './Events.js';
 import * as systemCalendar from './systemCalendar.js';
+import { qiblaText } from './qibla.js';
 import { REPEATS, normalizeInput, parsePersonal, personalDate, repeatKey, repeatLabel } from './events/personalEvents.js';
 
 
@@ -948,6 +949,13 @@ export class Calendar {
         /* if (player !== null) */ hBox.add_child(playAzanBtn);
         hBox.add_child(ofogh);
         _prayBox_v.add_child(hBox);
+        // جهت قبله از مختصات انتخاب‌شده در تنظیمات
+        _prayBox_v.add_child(new St.Label({
+          text: Str.numbersFormat('قبله: ' + qiblaText(this.schema.get_double('praytime-lat'), this.schema.get_double('praytime-lng'))),
+          x_align: Clutter.ActorAlign.CENTER,
+          x_expand: true,
+          style: 'text-align: right; color: #888'
+        }));
       }
 
 
