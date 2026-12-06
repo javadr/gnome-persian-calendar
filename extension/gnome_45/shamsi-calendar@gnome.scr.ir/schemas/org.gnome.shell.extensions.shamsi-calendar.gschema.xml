@@ -85,6 +85,11 @@
       <description>Custom font name</description>
     </key>
 
+    <key name="ramadan-mode" type="b">
+      <default>true</default>
+      <summary>Ramadan mode in the panel</summary>
+      <description>During Ramadan, show the countdown to Iftar (or to Imsak after sunset) in the panel instead of the next prayer.</description>
+    </key>
     <key name="startup-notification" type="b">
       <default>true</default>
       <summary>Startup Notification</summary>

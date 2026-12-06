@@ -26,7 +26,7 @@ export default class ShamsiCalendarPreferences extends ExtensionPreferences {
 
 // Settings keys of each page, used by the reset buttons.
 const PAGE_KEYS = {
-  bar: ['widget-format', 'widget-position', 'pray-time-color', 'holiday-color', 'not-holiday-color', 'custom-color', 'startup-notification', 'show-next-prayer'],
+  bar: ['widget-format', 'widget-position', 'pray-time-color', 'holiday-color', 'not-holiday-color', 'custom-color', 'startup-notification', 'show-next-prayer', 'ramadan-mode'],
   window: ['window-position', 'dark-theme-id', 'light-theme-id', 'default-tab', 'bottom-bar-text',
     'persian-display-format', 'persian-display', 'islamic-display-format', 'islamic-display',
     'gregorian-display-format', 'gregorian-display'],
@@ -78,6 +78,7 @@ class App {
     this._combo(g, 'widget-position', 'موقعیت ابزارک', [['right', 'سمت راست'], ['center', 'وسط نوار'], ['left', 'سمت چپ']]);
     this._combo(g, 'widget-format', 'قالب متن', formatItems('persian'));
     this._switch(g, 'show-next-prayer', 'نمایش اذان بعدی در نوار', 'نام و ساعت وقت شرعی بعدی کنار تاریخ نمایش داده شود');
+    this._switch(g, 'ramadan-mode', 'حالت رمضان', 'در ماه رمضان به‌جای اذان بعدی، زمان مانده تا افطار (و بعد از آن تا اِمساک) نمایش داده شود');
     this._switch(g, 'startup-notification', 'اعلان هنگام راه‌اندازی', 'همیشه یک اعلان متنی هنگام ورود به میزکار یا بازنشانی افزونه نمایش داده شود');
 
     g = this._group(page.bar, 'رنگ متن');

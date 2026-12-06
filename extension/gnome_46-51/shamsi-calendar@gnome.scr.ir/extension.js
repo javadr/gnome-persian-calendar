@@ -378,17 +378,24 @@ const Indicator = GObject.registerClass(
           PT.setMethod(this.schema.get_string('praytime-calc-method-main'));
           const now = new Date();
           const nowMin = now.getHours() * 60 + now.getMinutes();
-          const pick = (times, after) => Object.keys(PT.persianMap)
+          // حالت رمضان: فقط اِمساک و افطار (مغرب) با زمان مانده
+          const ramadan = this.schema.get_boolean('ramadan-mode') && new Tarikh.TarikhObject().islamicMonth === 9;
+          const pick = (times, after) => (ramadan ? ['imsak', 'maghrib'] : Object.keys(PT.persianMap))
             .map((k) => [k, Str.timeStrToMinutes(times[k])])
             .filter(([, m]) => Number.isFinite(m) && m > after)
             .sort((a, b) => a[1] - b[1])[0];
           let times = PT.getTimes(now, coords);
           let next = pick(times, nowMin);
+          let tomorrow = false;
           if (!next) {
             times = PT.getTimes(new Date(now.getTime() + 86400000), coords);
             next = pick(times, -1);
+            tomorrow = true;
           }
-          if (next) suffix = '  ·  ' + Str.numbersFormat(PT.persianMap[next[0]] + ' ' + times[next[0]]);
+          if (next && ramadan) {
+            const left = next[1] + (tomorrow ? 1440 : 0) - nowMin;
+            suffix = '  ·  ' + Str.numbersFormat((next[0] === 'maghrib' ? 'افطار ' : 'اِمساک ') + times[next[0]] + ' (' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') + ' مانده)');
+          } else if (next) suffix = '  ·  ' + Str.numbersFormat(PT.persianMap[next[0]] + ' ' + times[next[0]]);
         } catch (e) {
           console.error('shamsi-calendar next prayer: ' + e);
         }
