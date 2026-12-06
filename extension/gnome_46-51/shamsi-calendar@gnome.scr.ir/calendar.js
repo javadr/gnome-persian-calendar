@@ -1172,7 +1172,7 @@ export class Calendar {
             });
             convertedDatesVbox.add_child(button);
             button.connect('clicked', () => {
-              St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, _mainLable)
+              St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, button.label)
             });
           }
 
@@ -1194,7 +1194,7 @@ export class Calendar {
             });
             convertedDatesVbox.add_child(button);
             button.connect('clicked', () => {
-              St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, _mainLable)
+              St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, button.label)
             });
           }
 
@@ -1216,7 +1216,7 @@ export class Calendar {
             });
             convertedDatesVbox.add_child(button);
             button.connect('clicked', () => {
-              St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, _mainLable)
+              St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, button.label)
             });
           }
 
