@@ -484,7 +484,7 @@ const Indicator = GObject.registerClass(
           settings.SoundUri = this.path + '/' + sound.soundsDir + '/' + sound.sounds[settings.SoundId][1];
         }
 
-        if (player !== null) {
+        if (player !== null && this.schema.get_int('praytime-mute-jd') !== new Tarikh.TarikhObject().julianDay) {// «بی‌صدا امروز»
           player.setVolume(this.schema.get_double('praytime-play-valume'));
           player.setUri(settings.SoundUri);
           player.play();

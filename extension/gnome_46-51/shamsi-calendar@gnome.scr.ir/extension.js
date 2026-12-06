@@ -517,8 +517,10 @@ const Indicator = GObject.registerClass(
         //   player.setUri({ ...settings.SoundUri});
         //   player.play();
         // }
+        // «بی‌صدا امروز»: صدا پخش نمی‌شود ولی اعلان متنی می‌آید
+        const muted = this.schema.get_int('praytime-mute-jd') === new Tarikh.TarikhObject().julianDay;
         if (
-          !sound.player(settings.SoundUri, this.NewPrayTimes.persianMap[tName] + ' به اُفق ' + this.schema.get_string('praytime-city')) &&
+          (muted || !sound.player(settings.SoundUri, this.NewPrayTimes.persianMap[tName] + ' به اُفق ' + this.schema.get_string('praytime-city'))) &&
           !notifyIsEnable
         ) notify(
           this.NewPrayTimes.persianMap[tName] + ' به اُفق ' + this.schema.get_string('praytime-city') +

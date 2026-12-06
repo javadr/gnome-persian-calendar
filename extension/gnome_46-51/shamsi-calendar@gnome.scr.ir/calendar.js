@@ -949,6 +949,21 @@ export class Calendar {
         /* if (player !== null) */ hBox.add_child(playAzanBtn);
         hBox.add_child(ofogh);
         _prayBox_v.add_child(hBox);
+        // «بی‌صدا امروز»: فقط صدای اذانِ امروز قطع می‌شود (اعلان متنی می‌ماند)؛ فردا خودکار برمی‌گردد
+        const mutedToday = this.schema.get_int('praytime-mute-jd') === nowObj.julianDay;
+        const muteBtn = new St.Button({
+          child: new St.Label({
+            text: 'بی‌صدا امروز ' + (mutedToday ? '☑' : '☐'),
+            x_align: Clutter.ActorAlign.CENTER,
+            x_expand: true,
+            style: 'text-align: center; color: #' + (mutedToday ? 'b50' : '666')
+          })
+        });
+        muteBtn.connect('clicked', () => {
+          this.schema.set_int('praytime-mute-jd', mutedToday ? 0 : nowObj.julianDay);
+          this._update();
+        });
+        _prayBox_v.add_child(muteBtn);
         // جهت قبله از مختصات انتخاب‌شده در تنظیمات
         _prayBox_v.add_child(new St.Label({
           text: Str.numbersFormat('قبله: ' + qiblaText(this.schema.get_double('praytime-lat'), this.schema.get_double('praytime-lng'))),

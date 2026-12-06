@@ -313,6 +313,11 @@
       <summary>Play Call to prayer song (Azaan)</summary>
       <description>Play Azan</description>
     </key>
+    <key name="praytime-mute-jd" type="i">
+      <default>0</default>
+      <summary>Azan muted for this day</summary>
+      <description>Julian day number for which the Azan sound is muted (notifications still show); 0 = not muted.</description>
+    </key>
     <key name="praytime-pre-notify" type="i">
       <default>0</default>
       <summary>Pre-prayer notification</summary>
