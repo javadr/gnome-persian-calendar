@@ -101,6 +101,10 @@ const Indicator = GObject.registerClass(
         ,
         this.schema.connect('changed::show-next-prayer', () => this.updateNextPrayer())
         ,
+        this.schema.connect('changed::show-event-badge', () => this.updateNextPrayer())
+        ,
+        this.schema.connect('changed::personal-events', () => this.updateNextPrayer())
+        ,
         this.schema.connect('changed::widget-format', () => {
           this.updateDate(true, true);
         })
@@ -400,7 +404,13 @@ const Indicator = GObject.registerClass(
           console.error('shamsi-calendar next prayer: ' + e);
         }
       }
-      _mainLable.set_text((this._dateText ?? '') + suffix);
+      // ★N: تعداد رویدادهای شخصی و تقویم سیستمِ امروز
+      let badge = '';
+      if (this.schema.get_boolean('show-event-badge')) {
+        const n = new Events.Events(new Tarikh.TarikhObject(), this.schema).getEvents()[0].filter((e) => e.personal || e.colorKey === 'system-color').length;
+        if (n) badge = Str.numbersFormat(' ★' + n);
+      }
+      _mainLable.set_text((this._dateText ?? '') + badge + suffix);
     }
 
     // یادآوری رویدادهای شخصی: ساعت‌دارها از `reminder-minutes` دقیقه قبل (یا @N خودِ رویداد) تا لحظه‌ی شروع،
