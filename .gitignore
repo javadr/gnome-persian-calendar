@@ -30,3 +30,6 @@ Thumbs.db
 *.orig
 *.rej
 node_modules/
+
+# agent instructions (local only)
+AGENTS.md
