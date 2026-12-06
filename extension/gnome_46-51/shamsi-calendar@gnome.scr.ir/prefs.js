@@ -20,7 +20,7 @@ export default class ShamsiCalendarPreferences extends ExtensionPreferences {
     Gtk.Widget.set_default_direction(Gtk.TextDirection.RTL);
     window.set_default_size(680, 640);
     window.set_search_enabled(true);
-    new App(window, this.getSettings(), this.path);
+    new App(window, this.getSettings(), this.path, this.metadata);
   }
 }
 
@@ -38,7 +38,7 @@ const PAGE_KEYS = {
 };
 
 class App {
-  constructor(window, schema, path) {
+  constructor(window, schema, path, meta = {}) {
     this.window = window;
     this.schema = schema;
     this.el = {};
@@ -791,12 +791,37 @@ class App {
     });
 
     // ───────── About ─────────
-    g = this._group(page.about, 'افزونه‌ی تقویم شمسی', 'افزونه‌ی تقویم هجری شمسی، قمری و میلادی برای میز‌کار گنوم لینوکس');
+    const header = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 6, halign: Gtk.Align.CENTER, margin_top: 12, margin_bottom: 6 });
+    header.append(new Gtk.Image({ gicon: lucide('calendar-days', '#3584e4'), pixel_size: 72 }));
+    header.append(new Gtk.Label({ label: meta.name ?? 'Shamsi Calendar', css_classes: ['title-1'] }));
+    header.append(new Gtk.Label({ label: 'نسخه‌ی ' + Str.numbersFormat(meta.version ?? '?'), css_classes: ['dim-label'] }));
+    header.append(new Gtk.Label({
+      label: 'تقویم هجری شمسی، قمری و میلادی با مناسبت‌ها، رویدادهای شخصی و اوقات شرعی برای میزکار گنوم',
+      css_classes: ['dim-label'], wrap: true, justify: Gtk.Justification.CENTER, max_width_chars: 48
+    }));
+    g = this._group(page.about);
+    g.add(header);
+
+    g = this._group(page.about, 'اطلاعات');
     [
-      ['صفحه‌ی رسمی (دریافت آخرین نسخه)', 'https://jdf.scr.ir/gnome_shamsi_calendar'],
-      ['حمایت مالی', 'https://scr.ir/pardakht/?hemayat=gnome_shamsi_calendar'],
-      ['صفحه‌ی گنوم', 'https://extensions.gnome.org/extension/3618/'],
-      ['کد منبع', 'https://github.com/scr-ir/gnome-shamsi-calendar/'],
+      ['مجوز', 'GNU GPL نسخه‌ی ۳'],
+      ['سازگار با', 'گنوم شل ' + Str.numbersFormat((meta['shell-version'] ?? []).join('، '))],
+    ].forEach(([title, value]) => {
+      const row = new Adw.ActionRow({ title, subtitle: value, subtitle_selectable: true });
+      g.add(row);
+    });
+
+    g = this._group(page.about, 'سازندگان', 'این افزونه فورکی از پروژه‌ی «تقویم شمسی گنوم» است و با همان مجوز GPL-3.0 منتشر می‌شود.');
+    [
+      ['نگه‌دارنده‌ی این فورک', 'Javad Razavian'],
+      ['سازنده‌ی پروژه‌ی اصلی', 'SCR-IR (jdf.scr.ir)'],
+    ].forEach(([title, value]) => g.add(new Adw.ActionRow({ title, subtitle: value, subtitle_selectable: true })));
+
+    g = this._group(page.about, 'پیوندها');
+    [
+      ['کد منبع و دریافت (این فورک)', 'https://github.com/javadr-forky/gnome-shamsi-calendar'],
+      ['گزارش مشکل یا پیشنهاد', 'https://github.com/javadr-forky/gnome-shamsi-calendar/issues'],
+      ['پروژه‌ی اصلی (SCR-IR)', 'https://github.com/SCR-IR/gnome-shamsi-calendar'],
     ].forEach(([title, url]) => {
       const row = new Adw.ActionRow({ title, subtitle: url, use_markup: false, activatable: true });
       row.add_suffix(new Gtk.Image({ gicon: lucide('external-link', '#888888') }));
