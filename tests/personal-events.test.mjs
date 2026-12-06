@@ -1,0 +1,27 @@
+// اجرا: node tests/personal-events.test.mjs   (فقط منطق خالص؛ بدون gnome-shell)
+import assert from 'node:assert/strict';
+import * as Tarikh from '../extension/gnome_46-51/shamsi-calendar@gnome.scr.ir/Tarikh.js';
+import { parsePersonal, occursOn, personalDate, repeatKey } from '../extension/gnome_46-51/shamsi-calendar@gnome.scr.ir/events/personalEvents.js';
+
+const day = (y, m, d) => { const o = new Tarikh.TarikhObject(); o.persian = [y, m, d]; return o; };
+
+// parsing
+assert.deepEqual(parsePersonal('9/15 تولد'), { kind: 'yearly', year: null, month: 9, day: 15, time: null, title: 'تولد' });
+assert.equal(parsePersonal('1405/9/15 14:30 جلسه').time, '14:30');
+assert.equal(parsePersonal('9/15 25:99 x').title, '25:99 x');       // invalid time stays in the title
+for (const bad of ['', 'x', '13/1 a', '9/32 a', '*/0 a', 'w7 a', '+0@1405/1/1 a', '9/15']) assert.equal(parsePersonal(bad), null, bad);
+
+// recurrence
+const sat = day(1405, 9, 15); // dayOfWeek is stable relative to this day
+assert.ok(occursOn(parsePersonal('9/15 a'), sat) && !occursOn(parsePersonal('9/16 a'), sat));
+assert.ok(occursOn(parsePersonal('1405/9/15 a'), sat) && !occursOn(parsePersonal('1404/9/15 a'), sat));
+assert.ok(occursOn(parsePersonal('*/15 a'), sat) && occursOn(parsePersonal('*/15 a'), day(1405, 10, 15)));
+assert.ok(occursOn(parsePersonal('w' + sat.dayOfWeek + ' a'), day(1405, 9, 22)) && !occursOn(parsePersonal('w' + sat.dayOfWeek + ' a'), day(1405, 9, 23)));
+const every = parsePersonal('+14@1405/9/1 a');
+assert.ok(occursOn(every, day(1405, 9, 1)) && occursOn(every, day(1405, 9, 15)) && !occursOn(every, day(1405, 9, 14)) && !occursOn(every, day(1405, 8, 17)));
+
+// round trip: the string built by the UI parses back to the same repeat
+for (const key of ['yearly', 'once', 'monthly', 'weekly', 'every:14', 'every:30']) {
+  assert.equal(repeatKey(parsePersonal(personalDate(key, [1405, 9, 15], sat.dayOfWeek) + ' t')), key);
+}
+console.log('ok');

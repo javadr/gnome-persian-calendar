@@ -197,7 +197,7 @@
     <key name="personal-events" type="as">
       <default>[]</default>
       <summary>Personal events</summary>
-      <description>Entries like "M/D title" (every year) or "Y/M/D title" (once), Persian dates.</description>
+      <description>Entries like "M/D title" (every year), "Y/M/D title" (once), "*/D title" (monthly), "wN title" (weekly, 0=Saturday) or "+N@Y/M/D title" (every N days), Persian dates.</description>
     </key>
     <key name="show-old-events" type="b">
       <default>false</default>

@@ -9,7 +9,7 @@ import { Str, getPrayTimeSetting, lucide } from './otherFunctions.js';
 import PrayTimes from './PrayTimes.js';
 import * as Tarikh from './Tarikh.js';
 import * as Events from './Events.js';
-import { parsePersonal } from './events/personalEvents.js';
+import { parsePersonal, describePersonal } from './events/personalEvents.js';
 import * as Cities from './cities.js';
 import * as sound from './sound.js';
 
@@ -147,7 +147,8 @@ class App {
     const renderPersonal = () => {
       pevRows.forEach((r) => g.remove(r));
       pevRows = this.schema.get_strv('personal-events').map((item, idx) => {
-        const row = new Adw.ActionRow({ title: GLib.markup_escape_text(item.replace(/^((\d+\/)?\d+\/\d+) (.*)$/, '$3'), -1), subtitle: item.replace(/^((\d+\/)?\d+\/\d+) .*$/, '$1') });
+        const p = parsePersonal(item);
+        const row = new Adw.ActionRow({ title: GLib.markup_escape_text(p ? p.title : item, -1), subtitle: p ? Str.numbersFormat(describePersonal(p)) : item });
         const del = new Gtk.Button({ icon_name: 'user-trash-symbolic', valign: Gtk.Align.CENTER, css_classes: ['flat'], tooltip_text: 'حذف' });
         del.connect('clicked', () => {
           const list = this.schema.get_strv('personal-events');

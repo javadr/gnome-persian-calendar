@@ -8,6 +8,7 @@ import PrayTimes from './PrayTimes.js';
 import * as Tarikh from './Tarikh.js';
 import * as Events from './Events.js';
 import * as systemCalendar from './systemCalendar.js';
+import { REPEATS, parsePersonal, personalDate, repeatKey, repeatLabel } from './events/personalEvents.js';
 
 
 
@@ -49,7 +50,7 @@ export class Calendar {
     this._selectedDateObj = new Tarikh.TarikhObject();
     this._rtl = (Clutter.get_default_text_direction() === Clutter.TextDirection.RTL);
     this._selectedTab = this.schema.get_string('default-tab');
-    this._pevYearly = true;
+    this._pevRepeat = 'yearly';
     this._picker = null;
     if (this.schema.get_boolean('show-system-events')) {
       systemCalendar.start(() => { if (this.actor.mapped) this._update(); });
@@ -868,12 +869,13 @@ export class Calendar {
       const addRow = new St.BoxLayout({ style: 'margin-top: 6px;' });
       const addEntry = new St.Entry({ hint_text: 'افزودن رویداد (اختیاری: ۱۴:۳۰ عنوان)…', x_expand: true, style_class: 'shcalendar-font' });
       const yearlyBtn = new St.Button({
-        label: this._pevYearly ? '↻ هر سال' : '۱× فقط امسال',
+        label: Str.numbersFormat(repeatLabel(this._pevRepeat)),
         style_class: 'shcalendar-tab shcalendar-tab' + this.cssThemeID
       });
       yearlyBtn.connect('clicked', () => {
-        this._pevYearly = !this._pevYearly;
-        yearlyBtn.label = this._pevYearly ? '↻ هر سال' : '۱× فقط امسال';
+        // چرخه‌ی نوع تکرار: هر سال ← فقط این روز ← هر ماه ← هر هفته ← هر ۱۴ روز ← هر ۳۰ روز
+        this._pevRepeat = REPEATS[(REPEATS.indexOf(this._pevRepeat) + 1) % REPEATS.length];
+        yearlyBtn.label = Str.numbersFormat(repeatLabel(this._pevRepeat));
       });
       addEntry.clutter_text.connect('activate', () => {
         let title = addEntry.text.replace(/\s+/g, ' ').trim();
@@ -882,7 +884,7 @@ export class Calendar {
         title = title.replace(/^[۰-۹]{1,2}:[۰-۹]{2}(?= )/, (t) => t.replace(/[۰-۹]/g, (c) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(c)));
         const [y, m, d] = this._selectedDateObj.persian;
         const list = this.schema.get_strv('personal-events');
-        const item = (this._pevYearly ? '' : y + '/') + m + '/' + d + ' ' + title;
+        const item = personalDate(this._pevRepeat, [y, m, d], this._selectedDateObj.dayOfWeek) + ' ' + title;
         const at = editing ? list.indexOf(editing) : -1;
         if (at >= 0) list[at] = item; else list.push(item);
         editing = null;
@@ -892,9 +894,13 @@ export class Calendar {
       let editing = null;
       startEdit = (raw) => {
         editing = raw;
-        addEntry.text = raw.replace(/^(?:\d+\/)?\d+\/\d+ /, '');
-        this._pevYearly = !/^\d+\/\d+\/\d+ /.test(raw);
-        yearlyBtn.label = this._pevYearly ? '↻ هر سال' : '۱× فقط امسال';
+        addEntry.text = raw.slice(raw.indexOf(' ') + 1);
+        const p = parsePersonal(raw);
+        if (p) {
+          this._pevRepeat = repeatKey(p);
+          if (!REPEATS.includes(this._pevRepeat)) REPEATS.push(this._pevRepeat); // هر N روزِ سفارشی
+        }
+        yearlyBtn.label = Str.numbersFormat(repeatLabel(this._pevRepeat));
         addEntry.hint_text = 'ویرایش — Enter برای ذخیره (روی روز انتخاب‌شده)';
         addEntry.grab_key_focus();
       };

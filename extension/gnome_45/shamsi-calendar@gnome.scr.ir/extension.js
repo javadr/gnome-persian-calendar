@@ -20,7 +20,7 @@ import * as tahvil from './tahvil.js';
 import * as file from './file.js';
 import * as sound from './sound.js';
 import * as systemCalendar from './systemCalendar.js';
-import { parsePersonal } from './events/personalEvents.js';
+import { parsePersonal, occursOn } from './events/personalEvents.js';
 const player = sound.player;
 
 let _mainLable, _indicator, _prayTimeIs, messageTray, _timers;
@@ -384,8 +384,7 @@ const Indicator = GObject.registerClass(
       this._fired ??= new Set();
       for (const raw of this.schema.get_strv('personal-events')) {
         const p = parsePersonal(raw);
-        if (!p || !p.time || p.month !== today.persianMonth || p.day !== today.persianDay) continue;
-        if (p.year && p.year !== today.persianYear) continue;
+        if (!p || !p.time || !occursOn(p, today)) continue;
         const start = Str.timeStrToMinutes(p.time, false);
         const key = today.julianDay + '|' + raw;
         if (nowMin < start - lead || nowMin > start || this._fired.has(key)) continue;
