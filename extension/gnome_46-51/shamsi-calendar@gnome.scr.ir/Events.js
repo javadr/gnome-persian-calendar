@@ -3,6 +3,7 @@ import islamicEvents from './events/islamicEvents.js';
 import persianEvents from './events/persianEvents.js';
 import gregorianEvents from './events/gregorianEvents.js';
 import oldPersianEvents from './events/oldPersianEvents.js';
+import fastingEvents from './events/fastingEvents.js';
 import personalEvents from './events/personalEvents.js';
 import systemEvents from './events/systemEvents.js';
 import * as systemCalendar from './systemCalendar.js';
@@ -28,6 +29,9 @@ Events.prototype = {
     }
     if (this.schema.get_boolean('show-old-events')) {
       this._eventsList.push(new oldPersianEvents(Tarikh, this.todayObj));
+    }
+    if (this.schema.get_boolean('show-fasting')) {
+      this._eventsList.push(new fastingEvents(Tarikh, this.todayObj));
     }
     if (this.schema.get_boolean('show-system-events')) {
       this._eventsList.push(new systemEvents(Tarikh, this.todayObj, systemCalendar));
@@ -69,6 +73,7 @@ Events.prototype = {
           personal: !!el.personal,
           raw: events[i][3],
           colorKey: el.colorKey,
+          quiet: !!events[i][4],
           event: event,
           shadi: events[i][2],
           holiday: events[i][1]

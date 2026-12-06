@@ -454,6 +454,7 @@ export class Calendar {
         }
       };
       for (let evObj of events[0]) {
+        if (evObj.quiet) continue;
         eventStatus[evObj.type].hasEvent = true;
         if (evObj.holiday) eventStatus[evObj.type].isHoliday = true;
       }

@@ -54,3 +54,15 @@ near(qiblaBearing(40.7128, -74.006), 58.5); // New York
 near(qiblaBearing(51.5074, -0.1278), 119);  // London
 assert.equal(qiblaText(35.6892, 51.389), '↙ جنوب غربی (218°)');
 console.log('ok qibla');
+
+// Fasting markers
+import Fasting from '../extension/gnome_46-51/shamsi-calendar@gnome.scr.ir/events/fastingEvents.js';
+const fast = (y, m, d) => { const o = new Tarikh.TarikhObject(); o.islamic = [y, m, d]; const e = new Fasting(Tarikh, o).events[m][d]; return e && e[0][0]; };
+assert.match(fast(1447, 9, 5)[0], /روز 5 ماه رمضان/);
+assert.match(fast(1447, 3, 14)[0], /ایام‌البیض/);
+assert.equal(fast(1447, 10, 1), undefined);               // Eid al-Fitr
+assert.equal(fast(1447, 12, 13), undefined);              // tashreeq
+const quietDays = [];
+for (let d = 1; d <= 12; d++) { const e = fast(1447, 2, d); if (e) quietDays.push(e[4]); }
+assert.ok(quietDays.length >= 2 && quietDays.every(Boolean), 'Mon/Thu only, quiet');
+console.log('ok fasting');

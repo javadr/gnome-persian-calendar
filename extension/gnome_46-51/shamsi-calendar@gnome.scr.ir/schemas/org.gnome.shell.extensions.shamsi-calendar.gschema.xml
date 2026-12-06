@@ -204,6 +204,11 @@
       <summary>Personal events</summary>
       <description>Entries like "M/D title" (every year), "Y/M/D title" (once), "*/D title" (monthly), "wN title" (weekly, 0=Saturday) or "+N@Y/M/D title" (every N days), Persian dates.</description>
     </key>
+    <key name="show-fasting" type="b">
+      <default>false</default>
+      <summary>Show fasting days</summary>
+      <description>Mark Ramadan days, Ayyam al-Bid and recommended Monday/Thursday fasts in the events list.</description>
+    </key>
     <key name="show-old-events" type="b">
       <default>false</default>
       <summary>Display old Persian events</summary>

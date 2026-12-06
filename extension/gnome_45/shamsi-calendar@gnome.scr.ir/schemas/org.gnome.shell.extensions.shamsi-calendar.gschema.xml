@@ -195,6 +195,11 @@
       <summary>Show next prayer time in the panel</summary>
       <description>Append the next prayer name and time to the panel label.</description>
     </key>
+    <key name="show-fasting" type="b">
+      <default>false</default>
+      <summary>Show fasting days</summary>
+      <description>Mark Ramadan days, Ayyam al-Bid and recommended Monday/Thursday fasts in the events list.</description>
+    </key>
     <key name="show-old-events" type="b">
       <default>false</default>
       <summary>Display old Persian events</summary>
