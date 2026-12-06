@@ -34,7 +34,7 @@ const PAGE_KEYS = {
   week: ['week-start', 'none-work-0', 'none-work-1', 'none-work-2', 'none-work-3', 'none-work-4', 'none-work-5', 'none-work-6',
     'reverse-direction', 'rotaton-to-vertical', 'show-week-number'],
   pray: ['praytime-calc-method-main', 'praytime-calc-method-ehtiyat', 'praytime-ehtiyat-show', 'praytime-lat', 'praytime-lng',
-    'praytime-city', 'praytime-state', 'praytime-play-and-notify'],
+    'praytime-city', 'praytime-state', 'praytime-play-and-notify', 'praytime-pre-notify'],
 };
 
 class App {
@@ -235,6 +235,8 @@ class App {
     const azanGroup = this._group(page.pray, 'اذان',
       'فایل‌های صوتی با پسوند ogg. پشتیبانی می‌شوند. برای شنیده‌شدن صداها، در تنظیمات گنوم (Settings ← Sound) هر دو گزینه‌ی Volume Levels و Alert Sound را بررسی کنید: صدا نباید ساکت باشد و Alert Sound نباید none باشد.');
     this._switch(azanGroup, 'praytime-play-and-notify', 'اعلان و پخش اذان');
+    this._combo(azanGroup, 'praytime-pre-notify', 'اعلان پیش از اذان', [
+      ['0', 'خاموش'], ['5', '۵ دقیقه قبل'], ['10', '۱۰ دقیقه قبل'], ['15', '۱۵ دقیقه قبل'], ['30', '۳۰ دقیقه قبل']], { type: 'int' });
 
     // Advanced settings, city list and sound test dialogs.
     let prayTimeSetting = new Gtk.Button({ label: 'تنظیمات پیشرفته' });

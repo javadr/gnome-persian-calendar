@@ -462,6 +462,17 @@ const Indicator = GObject.registerClass(
           timeStr = (timeMinutes === methodsTime[0]) ? _prayTimes['main'][tName] : _prayTimes['ehtiyat'][tName];
         }
 
+        // «N دقیقه به اذان…»: اعلان پیش از وقت، فقط برای وقت‌هایی که خودشان اعلان یا صدا دارند
+        const pre = this.schema.get_int('praytime-pre-notify');
+        if (pre > 0 && Str.timeStrToMinutes(timeStr, false) - (now.getHours() * 60 + now.getMinutes()) === pre) {
+          const ramadan = Tarikh.gregorian_to_islamic(now.getFullYear(), now.getMonth() + 1, now.getDate())[1] === 9;
+          if (
+            settings.TextNotify === 'always' ||
+            (settings.ShowTime === 'ramazan' && ramadan) ||
+            !(settings.PlaySound === 'never' || (settings.PlaySound === 'ramazan' && !ramadan))
+          ) notify(Str.numbersFormat(pre + ' دقیقه به ' + this.NewPrayTimes.persianMap[tName] + ' به اُفق ' + this.schema.get_string('praytime-city') + ' / ساعت ' + timeStr));
+        }
+
         if (timeStr !== nowHM) {// now: is_not pray_time
           continue;// Exit
         }

@@ -298,6 +298,11 @@
       <summary>Play Call to prayer song (Azaan)</summary>
       <description>Play Azan</description>
     </key>
+    <key name="praytime-pre-notify" type="i">
+      <default>0</default>
+      <summary>Pre-prayer notification</summary>
+      <description>Minutes before a prayer time (that has a notification or sound) to show a heads-up notification; 0 disables it.</description>
+    </key>
     <key name="praytime-play-valume" type="d">
       <default>0.3</default>
       <summary>System Valume (Play Azan)</summary>
