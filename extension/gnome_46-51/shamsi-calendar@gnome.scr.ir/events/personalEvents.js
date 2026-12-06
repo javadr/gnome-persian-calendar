@@ -4,6 +4,7 @@
 //   +N@Y/M/D هر N روز، از آن روز به بعد
 // بعد از تاریخ می‌تواند ساعت اختیاری "HH:MM" و بعد از آن زمان یادآوری اختیاری "@N" بیاید
 // (N دقیقه، یا با پسوند h ساعت و d روز؛ مثلاً @30 ، @2h ، @1d). رویداد بدون ساعت با @ ساعت ۹ صبح حساب می‌شود.
+// بعد از آن‌ها نشانه‌ی اختیاری "# " یعنی «شمارش معکوس زیر تقویم» (📌).
 import * as Tarikh from '../Tarikh.js';
 
 export const REPEATS = ['yearly', 'once', 'monthly', 'weekly', 'every:14', 'every:30'];
@@ -48,12 +49,27 @@ export function parsePersonal(item) {
     lead = num(l[1]) * { '': 1, m: 1, h: 60, d: 1440 }[l[2]];
     title = title.slice(l[0].length);
   }
-  return title ? { ...rule, time, lead, title } : null;
+  const pin = title.startsWith('# ');
+  if (pin) title = title.slice(2);
+  return title ? { ...rule, time, lead, pin, title } : null;
 }
 
 // ارقام فارسیِ ساعت و @یادآوری در ابتدای متن ورودی را به لاتین برمی‌گرداند
 export const normalizeInput = (text) => text.replace(/^(?:[۰-۹\d]{1,2}:[۰-۹\d]{2}(?= ))?(?: ?@[۰-۹\d]+[mhd]?(?= ))?/,
   (t) => t.replace(/[۰-۹]/g, (c) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(c)));
+
+// نشانه‌ی «# » را بعد از ساعت و @یادآوری در متن ورودی می‌گذارد (pin=true) یا برمی‌دارد
+export const setPin = (text, pin) => text.replace(/^((?:\d{1,2}:\d{2} )?(?:@\d+[mhd]? )?)(?:# )?/, (_, head) => head + (pin ? '# ' : ''));
+
+// چند روز تا اولین رخداد از `from` (TarikhObject) به بعد؛ null اگر در `max` روز نباشد. `from` را تغییر نمی‌دهد.
+export function daysUntil(p, from, max = 400) {
+  const day = new Tarikh.TarikhObject();
+  for (let i = 0; i <= max; i++) {
+    day.julianDay = from.julianDay + i;
+    if (occursOn(p, day)) return i;
+  }
+  return null;
+}
 
 // آیا این رویداد در روز `day` (یک TarikhObject) رخ می‌دهد؟
 export function occursOn(p, day) {

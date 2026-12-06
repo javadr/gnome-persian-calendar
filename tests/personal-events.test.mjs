@@ -6,7 +6,7 @@ import { parsePersonal, occursOn, personalDate, repeatKey, normalizeInput } from
 const day = (y, m, d) => { const o = new Tarikh.TarikhObject(); o.persian = [y, m, d]; return o; };
 
 // parsing
-assert.deepEqual(parsePersonal('9/15 تولد'), { kind: 'yearly', year: null, month: 9, day: 15, time: null, lead: null, title: 'تولد' });
+assert.deepEqual(parsePersonal('9/15 تولد'), { kind: 'yearly', year: null, month: 9, day: 15, time: null, lead: null, pin: false, title: 'تولد' });
 assert.equal(parsePersonal('1405/9/15 14:30 جلسه').time, '14:30');
 assert.equal(parsePersonal('9/15 25:99 x').title, '25:99 x');       // invalid time stays in the title
 for (const bad of ['', 'x', '13/1 a', '9/32 a', '*/0 a', 'w7 a', '+0@1405/1/1 a', '9/15']) assert.equal(parsePersonal(bad), null, bad);
@@ -66,3 +66,19 @@ const quietDays = [];
 for (let d = 1; d <= 12; d++) { const e = fast(1447, 2, d); if (e) quietDays.push(e[4]); }
 assert.ok(quietDays.length >= 2 && quietDays.every(Boolean), 'Mon/Thu only, quiet');
 console.log('ok fasting');
+
+// Pin / countdown
+import { setPin, daysUntil } from '../extension/gnome_46-51/shamsi-calendar@gnome.scr.ir/events/personalEvents.js';
+assert.equal(parsePersonal('9/15 # تولد').pin, true);
+assert.equal(parsePersonal('9/15 # تولد').title, 'تولد');
+assert.equal(parsePersonal('9/15 14:30 @1h # تولد').title, 'تولد');
+assert.equal(parsePersonal('9/15 تولد').pin, false);
+assert.equal(setPin('14:30 @1h x', true), '14:30 @1h # x');
+assert.equal(setPin('# x', true), '# x');
+assert.equal(setPin('14:30 # x', false), '14:30 x');
+assert.equal(setPin('x', false), 'x');
+assert.equal(daysUntil(parsePersonal('9/17 a'), sat), 2);
+assert.equal(daysUntil(parsePersonal('9/15 a'), sat), 0);
+assert.equal(daysUntil(parsePersonal('1/1 a'), sat), 105);          // Nowruz 1406, 1405 has 365 days: 15 Azar → 1 Farvardin
+assert.equal(daysUntil(parsePersonal('1404/1/1 a'), sat), null);    // already past
+console.log('ok pin');

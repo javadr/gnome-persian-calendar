@@ -9,7 +9,7 @@ import * as Tarikh from './Tarikh.js';
 import * as Events from './Events.js';
 import * as systemCalendar from './systemCalendar.js';
 import { qiblaText } from './qibla.js';
-import { REPEATS, normalizeInput, parsePersonal, personalDate, repeatKey, repeatLabel } from './events/personalEvents.js';
+import { REPEATS, daysUntil, normalizeInput, parsePersonal, personalDate, repeatKey, repeatLabel, setPin } from './events/personalEvents.js';
 
 
 
@@ -52,6 +52,7 @@ export class Calendar {
     this._rtl = (Clutter.get_default_text_direction() === Clutter.TextDirection.RTL);
     this._selectedTab = this.schema.get_string('default-tab');
     this._pevRepeat = 'yearly';
+    this._pevPin = false;
     this._picker = null;
     if (this.schema.get_boolean('show-system-events')) {
       systemCalendar.start(() => { if (this.actor.mapped) this._update(); });
@@ -270,6 +271,19 @@ export class Calendar {
     }
     this._holidayCache = { jd: nowObj.julianDay, text };
     return text;
+  }
+
+  // «۵ روز تا تولد علی»: رویدادهای شخصیِ 📌‌دار، نزدیک‌ترین‌ها اول (حداکثر ۳)؛ روزی یک‌بار (و با تغییر فهرست) حساب می‌شود
+  _pinnedLines = (nowObj) => {
+    const list = this.schema.get_strv('personal-events');
+    const sig = nowObj.julianDay + '|' + list.join('\n');
+    if (this._pinCache?.sig === sig) return this._pinCache.lines;
+    const lines = list.map(parsePersonal).filter((p) => p?.pin)
+      .map((p) => [daysUntil(p, nowObj), p.title]).filter(([n]) => n !== null)
+      .sort((a, b) => a[0] - b[0]).slice(0, 3)
+      .map(([n, title]) => Str.numbersFormat(n === 0 ? 'امروز: ' + title : n === 1 ? 'فردا: ' + title : n + ' روز تا ' + title));
+    this._pinCache = { sig, lines };
+    return lines;
   }
 
   // جست‌وجوی مناسبت‌ها از اول سال شمسیِ انتخاب‌شده تا پایان سال بعد؛ نتیجه‌ها با کلیک به همان روز می‌روند
@@ -598,6 +612,19 @@ export class Calendar {
       this.actorRight.layout_manager.attach(holidayLabel, hl, ht, hw, hh);
     }
 
+    let pinRow = row + (nextHoliday ? 2 : 1);
+    for (const text of this._pinnedLines(nowObj)) {
+      const [pl, pt, pw, ph] = this._rotate(0, pinRow++, 7, 1, this.schema);
+      const pinLabel = new St.Label({
+        text: '📌 ' + text,
+        x_expand: true,
+        x_align: Clutter.ActorAlign.FILL,
+        style: 'font-size: 0.9em; padding-top: 0.2em; text-align: right; color: ' + this.schema.get_string('personal-color')
+      });
+      pinLabel.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+      this.actorRight.layout_manager.attach(pinLabel, pl, pt, pw, ph);
+    }
+
     if (afterSelectedDateEvents === undefined) {// Example: 1404/12/29
       let _iterObj = new Tarikh.TarikhObject();
       _iterObj.julianDay = this._selectedDateObj.julianDay + 1;
@@ -874,6 +901,14 @@ export class Calendar {
         label: Str.numbersFormat(repeatLabel(this._pevRepeat)),
         style_class: 'shcalendar-tab shcalendar-tab' + this.cssThemeID
       });
+      const pinBtn = new St.Button({
+        label: this._pevPin ? '📌✓' : '📌',
+        style_class: 'shcalendar-tab shcalendar-tab' + this.cssThemeID
+      });
+      pinBtn.connect('clicked', () => {
+        this._pevPin = !this._pevPin;
+        pinBtn.label = this._pevPin ? '📌✓' : '📌';
+      });
       yearlyBtn.connect('clicked', () => {
         // چرخه‌ی نوع تکرار: هر سال ← فقط این روز ← هر ماه ← هر هفته ← هر ۱۴ روز ← هر ۳۰ روز
         this._pevRepeat = REPEATS[(REPEATS.indexOf(this._pevRepeat) + 1) % REPEATS.length];
@@ -883,7 +918,7 @@ export class Calendar {
         let title = addEntry.text.replace(/\s+/g, ' ').trim();
         if (!title) return;
         // «۱۴:۳۰ @۱h جلسه» ← ساعت و زمان یادآوری در ابتدای متن؛ ارقام فارسی هم پذیرفته می‌شود
-        title = normalizeInput(title);
+        title = setPin(normalizeInput(title), this._pevPin);
         const [y, m, d] = this._selectedDateObj.persian;
         const list = this.schema.get_strv('personal-events');
         const item = personalDate(this._pevRepeat, [y, m, d], this._selectedDateObj.dayOfWeek) + ' ' + title;
@@ -896,8 +931,10 @@ export class Calendar {
       let editing = null;
       startEdit = (raw) => {
         editing = raw;
-        addEntry.text = raw.slice(raw.indexOf(' ') + 1);
+        addEntry.text = setPin(raw.slice(raw.indexOf(' ') + 1), false);
         const p = parsePersonal(raw);
+        this._pevPin = !!p?.pin;
+        pinBtn.label = this._pevPin ? '📌✓' : '📌';
         if (p) {
           this._pevRepeat = repeatKey(p);
           if (!REPEATS.includes(this._pevRepeat)) REPEATS.push(this._pevRepeat); // هر N روزِ سفارشی
@@ -908,6 +945,7 @@ export class Calendar {
       };
       addRow.add_child(addEntry);
       addRow.add_child(yearlyBtn);
+      addRow.add_child(pinBtn);
       _eventsBox.add_child(addRow);
 
 
