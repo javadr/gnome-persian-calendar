@@ -265,8 +265,8 @@ export class Calendar {
       day.julianDay = nowObj.julianDay + i;
       const ev = new Events.Events(day, this.schema).getEvents()[0].find((e) => e.holiday);
       if (!ev) continue;
-      const title = ev.event.replace(/\s+/g, ' ').trim();
-      const short = title.length > 38 ? title.slice(0, 37) + '…' : title;
+      // توضیح داخل پرانتز (مثل «۲۳ سال قبل از هجرت») حذف می‌شود تا جمله در عرض تقویم جا شود؛ باقی کار با ellipsize است
+      const short = ev.event.replace(/\s*[(（][^)）]*[)）]/g, '').replace(/\s+/g, ' ').trim();
       text = Str.numbersFormat(i === 0 ? 'امروز تعطیل است: ' + short : i === 1 ? 'فردا تعطیل است: ' + short : i + ' روز تا ' + short);
     }
     this._holidayCache = { jd: nowObj.julianDay, text };
