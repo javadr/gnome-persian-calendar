@@ -271,10 +271,7 @@ const Indicator = GObject.registerClass(
           that._calendar._picker = null;
           that._calendar._update();
           that._calendar.actor.grab_key_focus();
-          if (!that.schema.get_boolean('hint-shown')) {
-            that.schema.set_boolean('hint-shown', true);
-            bottomBarLabel.set_text('نکته: روی عنوان ماه بزنید تا ماه/سال بپرید • 🔍 جست‌وجو');
-          }
+          // gnome_45 has no bottom bar label, so the first-run hint is not shown here
         }
       });
 
