@@ -574,6 +574,19 @@ export class Calendar {
       }
     }
 
+    // زمان تا تعطیلی بعدی: زیر جدول روزها (فضای خالی زیر تقویم)
+    const nextHoliday = this._nextHolidayText(nowObj);
+    if (nextHoliday) {
+      const [hl, ht, hw, hh] = this._rotate(0, row + 1, 7, 1, this.schema);
+      this.actorRight.layout_manager.attach(new St.Label({
+        text: '🗓 ' + nextHoliday,
+        x_align: Clutter.ActorAlign.CENTER,
+        x_expand: true,
+        style: 'font-size: 0.9em; padding-top: 0.4em;',
+        style_class: 'shcalendar-txt-red' + this.cssThemeID
+      }), hl, ht, hw, hh);
+    }
+
     if (afterSelectedDateEvents === undefined) {// Example: 1404/12/29
       let _iterObj = new Tarikh.TarikhObject();
       _iterObj.julianDay = this._selectedDateObj.julianDay + 1;
@@ -609,17 +622,6 @@ export class Calendar {
       style_class: 'shcalendar-dates-show-label shcalendar-txt-pdate-color' + this.cssThemeID
     });
     _datesBox.add_child(dateLabel);
-
-    const nextHoliday = this._nextHolidayText(nowObj);
-    if (nextHoliday) {
-      _datesBox.add_child(new St.Label({
-        text: nextHoliday,
-        x_align: Clutter.ActorAlign.CENTER,
-        x_expand: true,
-        style: 'font-size: 0.85em;',
-        style_class: 'shcalendar-dates-show-label shcalendar-txt-red' + this.cssThemeID
-      }));
-    }
 
 
     // add persian date
