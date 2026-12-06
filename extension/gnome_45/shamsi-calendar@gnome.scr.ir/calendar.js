@@ -854,17 +854,21 @@ export class Calendar {
         if (!evObj.raw) { _eventsBox.add_child(evLabel); continue; }
         // رویداد شخصی: ✎ ویرایش (متن به ورودی پایین می‌رود) و ✕ حذف
         const raw = evObj.raw;
-        const row = new St.BoxLayout();
-        const mini = (label, cb) => {
-          const b = new St.Button({ label, style_class: 'shcalendar-tab shcalendar-tab' + this.themeID });
+        const row = new St.BoxLayout({ x_expand: true });
+        const iconColor = this.cssThemeID === '-thm1' ? '#2c2c2c' : '#eeeeee';
+        const mini = (name, cb) => {
+          const ic = new St.Icon({ gicon: lucide(name, iconColor) });
+          ic.set_icon_size(14);
+          const b = new St.Button({ child: ic, style: 'padding: 2px 5px;', style_class: 'shcalendar-tab shcalendar-tab' + this.themeID });
           b.connect('clicked', cb);
           return b;
         };
-        row.add_child(mini('✕', () => {
+        row.add_child(mini('x', () => {
           this.schema.set_strv('personal-events', this.schema.get_strv('personal-events').filter((x) => x !== raw));
           this._update();
         }));
-        row.add_child(mini('✎', () => startEdit(raw)));
+        row.add_child(mini('pencil', () => startEdit(raw)));
+        evLabel.set_style((evLabel.style ?? '') + ' min-width: 0;'); // مکان برای دکمه‌ها
         row.add_child(evLabel);
         _eventsBox.add_child(row);
       }
@@ -873,7 +877,7 @@ export class Calendar {
 
       // افزودن سریع رویداد شخصی برای روز انتخاب‌شده
       const addRow = new St.BoxLayout({ style: 'margin-top: 6px;' });
-      const addEntry = new St.Entry({ hint_text: 'افزودن رویداد (مثلاً ۱۴:۳۰ @۱h جلسه)…', x_expand: true, style_class: 'shcalendar-font' });
+      const addEntry = new St.Entry({ hint_text: 'افزودن رویداد…', x_expand: true, style_class: 'shcalendar-font' });
       const yearlyBtn = new St.Button({
         label: Str.numbersFormat(repeatLabel(this._pevRepeat)),
         style_class: 'shcalendar-tab shcalendar-tab' + this.themeID
