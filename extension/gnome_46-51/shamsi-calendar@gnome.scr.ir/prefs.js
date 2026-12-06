@@ -10,6 +10,7 @@ import PrayTimes from './PrayTimes.js';
 import * as Tarikh from './Tarikh.js';
 import * as Events from './Events.js';
 import { parsePersonal, describePersonal } from './events/personalEvents.js';
+import { parseIcs } from './events/icsImport.js';
 import * as Cities from './cities.js';
 import * as sound from './sound.js';
 
@@ -130,6 +131,9 @@ class App {
     const exportBtn = new Gtk.Button({ label: 'ذخیره‌ی فایل ICS' });
     exportBtn.connect('clicked', () => this._exportIcs(window));
     this._buttonRow(g, 'خروجی ICS', 'همه‌ی مناسبت‌هایی که در بالا فعال کرده‌اید', exportBtn);
+    const importBtn = new Gtk.Button({ label: 'وارد کردن فایل ICS' });
+    importBtn.connect('clicked', () => this._importIcs(window));
+    this._buttonRow(g, 'ورودی ICS', 'رویدادهای فایل .ics (گوگل، اپل، …) به رویدادهای شخصی اضافه می‌شود؛ فقط روز شروع و تکرارِ ساده خوانده می‌شود', importBtn);
 
     g = this._group(page.events, 'رویدادهای شخصی', 'برای افزودن، در پنجره‌ی تقویم روی تب «مناسبت‌ها» بنویسید. ★ = شخصی. یادآوریِ اختصاصی هر رویداد: «۱۴:۳۰ @۱d عنوان» (d روز، h ساعت، m دقیقه)');
     this._combo(g, 'reminder-minutes', 'یادآوری رویداد ساعت‌دار', [
@@ -839,6 +843,34 @@ class App {
       window.add_toast(new Adw.Toast({ title: added + ' رویداد بازیابی شد' }));
     });
     this.el['restore-chooser'] = chooser; // keep a reference alive
+    chooser.show();
+  }
+
+  _importIcs(window) {
+    const chooser = new Gtk.FileChooserNative({
+      title: 'وارد کردن فایل ICS', transient_for: window, modal: true,
+      action: Gtk.FileChooserAction.OPEN
+    });
+    chooser.connect('response', (native, response) => {
+      if (response !== Gtk.ResponseType.ACCEPT) return;
+      let added = 0;
+      try {
+        const [, bytes] = native.get_file().load_contents(null);
+        const list = this.schema.get_strv('personal-events');
+        for (const item of parseIcs(new TextDecoder().decode(bytes))) {
+          if (!parsePersonal(item) || list.includes(item)) continue;
+          list.push(item);
+          added++;
+        }
+        this.schema.set_strv('personal-events', list);
+      } catch (e) {
+        console.error('shamsi-calendar ics import failed: ' + e);
+        window.add_toast(new Adw.Toast({ title: 'فایل ICS معتبر نیست' }));
+        return;
+      }
+      window.add_toast(new Adw.Toast({ title: added + ' رویداد وارد شد' }));
+    });
+    this.el['ics-import-chooser'] = chooser; // keep a reference alive
     chooser.show();
   }
 

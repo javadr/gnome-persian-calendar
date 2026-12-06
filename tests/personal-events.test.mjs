@@ -35,3 +35,13 @@ assert.equal(parsePersonal('9/15 @5').title, '@5');                  // a bare t
 assert.equal(normalizeInput('۱۴:۳۰ @۱h جلسه ۲'), '14:30 @1h جلسه ۲');
 assert.equal(normalizeInput('جلسه ۱۲:۳۰ بعد'), 'جلسه ۱۲:۳۰ بعد');
 console.log('ok lead');
+
+// ICS import
+import { parseIcs } from '../extension/gnome_46-51/shamsi-calendar@gnome.scr.ir/events/icsImport.js';
+const ics = ['BEGIN:VCALENDAR', 'BEGIN:VEVENT', 'DTSTART;VALUE=DATE:20261206', 'SUMMARY:Birthday\\, Ali', 'RRULE:FREQ=YEARLY', 'END:VEVENT',
+  'BEGIN:VEVENT', 'DTSTART:20261206T093000', 'SUMMARY:Stand', ' up', 'RRULE:FREQ=WEEKLY', 'END:VEVENT',
+  'BEGIN:VEVENT', 'DTSTART:20261207', 'SUMMARY:Gym', 'RRULE:FREQ=WEEKLY;INTERVAL=2', 'END:VEVENT',
+  'BEGIN:VEVENT', 'DTSTART:bad', 'SUMMARY:skipped', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+assert.deepEqual(parseIcs(ics), ['9/15 Birthday, Ali', 'w1 9:30 Standup', '+14@1405/9/16 Gym']);
+assert.ok(parseIcs(ics).every((i) => parsePersonal(i)));
+console.log('ok ics');

@@ -1,0 +1,57 @@
+// وارد کردن فایل .ics (گوگل، اپل، …) به‌صورت رویداد شخصی؛ خروجی: آرایه‌ای از ورودی‌های personal-events
+// shortcut: فقط شروع هر رویداد خوانده می‌شود (پایان، COUNT/UNTIL و استثناها نادیده‌اند)؛
+// تکرار «هر سال/هر ماه» میلادی به تکرار شمسیِ همان روز نگاشته می‌شود (حداکثر ۱ روز جابه‌جایی در سال).
+import * as Tarikh from '../Tarikh.js';
+
+const unescape = (t) => t.replace(/\\([nN,;\\])/g, (_, c) => (c === 'n' || c === 'N') ? ' ' : c).replace(/\s+/g, ' ').trim();
+
+// DTSTART → [سال، ماه، روز، ساعت|null، دقیقه] به وقت محلی
+function parseStart(value) {
+  const m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})\d{2}(Z?))?$/.exec(value);
+  if (!m) return null;
+  const [y, mo, d] = [+m[1], +m[2], +m[3]];
+  if (m[4] === undefined) return [y, mo, d, null, 0];
+  if (!m[6]) return [y, mo, d, +m[4], +m[5]];
+  const t = new Date(Date.UTC(y, mo - 1, d, +m[4], +m[5])); // «Z» = UTC ← وقت محلی
+  return [t.getFullYear(), t.getMonth() + 1, t.getDate(), t.getHours(), t.getMinutes()];
+}
+
+export function parseIcs(text) {
+  const lines = text.replace(/\r?\n[ \t]/g, '').split(/\r?\n/);
+  const out = [];
+  let ev = null;
+  for (const line of lines) {
+    if (line === 'BEGIN:VEVENT') { ev = {}; continue; }
+    if (line === 'END:VEVENT') {
+      const item = ev && toPersonal(ev);
+      if (item) out.push(item);
+      ev = null;
+      continue;
+    }
+    if (!ev) continue;
+    const i = line.indexOf(':');
+    if (i < 1) continue;
+    ev[line.slice(0, i).split(';')[0].toUpperCase()] = line.slice(i + 1);
+  }
+  return out;
+}
+
+function toPersonal(ev) {
+  const start = ev.DTSTART && parseStart(ev.DTSTART.trim());
+  const title = ev.SUMMARY && unescape(ev.SUMMARY);
+  if (!start || !title) return null;
+  const [gy, gm, gd, hh, mm] = start;
+  const jd = Tarikh.gregorian_to_julianDay(gy, gm, gd);
+  const [y, m, d] = Tarikh.julianDay_to_persian(jd);
+  const day = new Tarikh.TarikhObject();
+  day.julianDay = jd;
+  const rule = Object.fromEntries((ev.RRULE ?? '').split(';').map((kv) => kv.split('=')));
+  const n = parseInt(rule.INTERVAL) || 1;
+  let date = y + '/' + m + '/' + d;
+  if (rule.FREQ === 'YEARLY' && n === 1) date = m + '/' + d;
+  else if (rule.FREQ === 'MONTHLY' && n === 1) date = '*/' + d;
+  else if (rule.FREQ === 'WEEKLY' && n === 1) date = 'w' + day.dayOfWeek;
+  else if (rule.FREQ === 'WEEKLY' || rule.FREQ === 'DAILY') date = '+' + (n * (rule.FREQ === 'WEEKLY' ? 7 : 1)) + '@' + date;
+  const time = hh === null ? '' : hh + ':' + String(mm).padStart(2, '0') + ' ';
+  return date + ' ' + time + title;
+}
