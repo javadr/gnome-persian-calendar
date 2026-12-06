@@ -578,13 +578,16 @@ export class Calendar {
     const nextHoliday = this._nextHolidayText(nowObj);
     if (nextHoliday) {
       const [hl, ht, hw, hh] = this._rotate(0, row + 1, 7, 1, this.schema);
-      this.actorRight.layout_manager.attach(new St.Label({
+      // عرض برابر با عرض تقویم، متن راست‌چین؛ اگر طولانی بود کوتاه می‌شود تا تقویم پهن‌تر نشود
+      const holidayLabel = new St.Label({
         text: '🗓 ' + nextHoliday,
-        x_align: Clutter.ActorAlign.CENTER,
         x_expand: true,
-        style: 'font-size: 0.9em; padding-top: 0.4em;',
+        x_align: Clutter.ActorAlign.FILL,
+        style: 'font-size: 0.9em; padding-top: 0.4em; text-align: right;',
         style_class: 'shcalendar-txt-red' + this.cssThemeID
-      }), hl, ht, hw, hh);
+      });
+      holidayLabel.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+      this.actorRight.layout_manager.attach(holidayLabel, hl, ht, hw, hh);
     }
 
     if (afterSelectedDateEvents === undefined) {// Example: 1404/12/29
