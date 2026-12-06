@@ -262,20 +262,20 @@ export class Calendar {
     return text;
   }
 
-  // جست‌وجوی مناسبت‌ها در سال شمسی انتخاب‌شده؛ نتیجه‌ها با کلیک به همان روز می‌روند
-  // shortcut: فقط همین سال شمسی جست‌وجو می‌شود، برای چند سال حلقه را گسترش دهید
+  // جست‌وجوی مناسبت‌ها از اول سال شمسیِ انتخاب‌شده تا پایان سال بعد؛ نتیجه‌ها با کلیک به همان روز می‌روند
+  // shortcut: فقط این دو سال جست‌وجو می‌شود (هر سال حدود ۳۶۵ بار ساخت فهرست رویدادها)
   _searchEvents = (query) => {
     const norm = (s) => s.replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/\s+/g, ' ').trim();
     const q = norm(query);
     const found = [];
     if (!q) return found;
     const year = this._selectedDateObj.persianYear;
-    const end = Tarikh.persian_to_julianDay(year + 1, 1, 1);
+    const end = Tarikh.persian_to_julianDay(year + 2, 1, 1);
     const day = new Tarikh.TarikhObject();
     for (let jd = Tarikh.persian_to_julianDay(year, 1, 1); jd < end && found.length < 12; jd++) {
       day.julianDay = jd;
       for (const ev of new Events.Events(day, this.schema).getEvents()[0]) {
-        if (norm(ev.event).includes(q)) { found.push({ jd, text: norm(ev.event), symbol: ev.symbol, m: day.persianMonth, d: day.persianDay }); break; }
+        if (norm(ev.event).includes(q)) { found.push({ jd, text: norm(ev.event), symbol: ev.symbol, y: day.persianYear, m: day.persianMonth, d: day.persianDay }); break; }
       }
     }
     return found;
@@ -294,7 +294,7 @@ export class Calendar {
       const found = this._searchEvents(entry.text);
       if (!found.length && entry.text.trim()) results.add_child(new St.Label({ text: 'موردی پیدا نشد', style_class: 'shcalendar-font' }));
       for (const r of found) {
-        const text = Str.numbersFormat(r.d + ' ' + Tarikh.mName.shamsi[r.m] + ' — ' + r.symbol + ' ' + r.text);
+        const text = Str.numbersFormat(r.d + ' ' + Tarikh.mName.shamsi[r.m] + ' ' + r.y + ' — ' + r.symbol + ' ' + r.text);
         const btn = new St.Button({
           label: text.length > 48 ? text.slice(0, 47) + '…' : text,
           x_align: Clutter.ActorAlign.START,
