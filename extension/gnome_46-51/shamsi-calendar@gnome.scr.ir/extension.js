@@ -396,22 +396,30 @@ const Indicator = GObject.registerClass(
       _mainLable.set_text((this._dateText ?? '') + suffix);
     }
 
-    // یادآوری رویدادهای شخصی ساعت‌دار: از `reminder-minutes` دقیقه قبل تا لحظه‌ی شروع، فقط یک‌بار
+    // یادآوری رویدادهای شخصی: ساعت‌دارها از `reminder-minutes` دقیقه قبل (یا @N خودِ رویداد) تا لحظه‌ی شروع،
+    // بدون ساعت فقط اگر @N دارند (شروع = ۹ صبح)؛ هر رخداد فقط یک‌بار
     checkReminders() {
-      const lead = this.schema.get_int('reminder-minutes');
-      if (lead < 0) return;
+      const defaultLead = this.schema.get_int('reminder-minutes');
       const now = new Date();
       const nowMin = now.getHours() * 60 + now.getMinutes();
       const today = new Tarikh.TarikhObject();
       this._fired ??= new Set();
       for (const raw of this.schema.get_strv('personal-events')) {
         const p = parsePersonal(raw);
-        if (!p || !p.time || !occursOn(p, today)) continue;
-        const start = Str.timeStrToMinutes(p.time, false);
-        const key = today.julianDay + '|' + raw;
-        if (nowMin < start - lead || nowMin > start || this._fired.has(key)) continue;
-        this._fired.add(key);
-        notify('★ ' + Str.numbersFormat(p.title), Str.numbersFormat(start === nowMin ? 'اکنون ' + p.time : p.time + ' (' + (start - nowMin) + ' دقیقه دیگر)'));
+        if (!p || (!p.time && p.lead === null)) continue;
+        const lead = p.lead ?? defaultLead;
+        if (lead < 0) continue;
+        const startMin = p.time ? Str.timeStrToMinutes(p.time, false) : 9 * 60;
+        for (let i = 0; i <= Math.ceil(lead / 1440); i++) {// i روز بعد از امروز
+          const day = new Tarikh.TarikhObject();
+          day.julianDay = today.julianDay + i;
+          const left = i * 1440 + startMin - nowMin; // دقیقه‌ی مانده تا شروع
+          const key = day.julianDay + '|' + raw;
+          if (!occursOn(p, day) || left < 0 || left > lead || this._fired.has(key)) continue;
+          this._fired.add(key);
+          const when = left === 0 ? 'اکنون' : left >= 1440 ? Math.round(left / 1440) + ' روز دیگر' : left >= 60 ? Math.round(left / 60) + ' ساعت دیگر' : left + ' دقیقه دیگر';
+          notify('★ ' + Str.numbersFormat(p.title), Str.numbersFormat((p.time ?? '') + ' (' + when + ')'));
+        }
       }
     }
 

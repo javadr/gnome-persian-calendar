@@ -1,12 +1,12 @@
 // اجرا: node tests/personal-events.test.mjs   (فقط منطق خالص؛ بدون gnome-shell)
 import assert from 'node:assert/strict';
 import * as Tarikh from '../extension/gnome_46-51/shamsi-calendar@gnome.scr.ir/Tarikh.js';
-import { parsePersonal, occursOn, personalDate, repeatKey } from '../extension/gnome_46-51/shamsi-calendar@gnome.scr.ir/events/personalEvents.js';
+import { parsePersonal, occursOn, personalDate, repeatKey, normalizeInput } from '../extension/gnome_46-51/shamsi-calendar@gnome.scr.ir/events/personalEvents.js';
 
 const day = (y, m, d) => { const o = new Tarikh.TarikhObject(); o.persian = [y, m, d]; return o; };
 
 // parsing
-assert.deepEqual(parsePersonal('9/15 تولد'), { kind: 'yearly', year: null, month: 9, day: 15, time: null, title: 'تولد' });
+assert.deepEqual(parsePersonal('9/15 تولد'), { kind: 'yearly', year: null, month: 9, day: 15, time: null, lead: null, title: 'تولد' });
 assert.equal(parsePersonal('1405/9/15 14:30 جلسه').time, '14:30');
 assert.equal(parsePersonal('9/15 25:99 x').title, '25:99 x');       // invalid time stays in the title
 for (const bad of ['', 'x', '13/1 a', '9/32 a', '*/0 a', 'w7 a', '+0@1405/1/1 a', '9/15']) assert.equal(parsePersonal(bad), null, bad);
@@ -25,3 +25,13 @@ for (const key of ['yearly', 'once', 'monthly', 'weekly', 'every:14', 'every:30'
   assert.equal(repeatKey(parsePersonal(personalDate(key, [1405, 9, 15], sat.dayOfWeek) + ' t')), key);
 }
 console.log('ok');
+
+// lead time + input normalisation
+assert.equal(parsePersonal('9/15 14:30 @1h x').lead, 60);
+assert.equal(parsePersonal('9/15 @2d x').lead, 2880);
+assert.equal(parsePersonal('9/15 @30 x').lead, 30);
+assert.equal(parsePersonal('9/15 x').lead, null);
+assert.equal(parsePersonal('9/15 @5').title, '@5');                  // a bare token is a title, not a lead
+assert.equal(normalizeInput('۱۴:۳۰ @۱h جلسه ۲'), '14:30 @1h جلسه ۲');
+assert.equal(normalizeInput('جلسه ۱۲:۳۰ بعد'), 'جلسه ۱۲:۳۰ بعد');
+console.log('ok lead');

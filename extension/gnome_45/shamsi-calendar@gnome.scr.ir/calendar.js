@@ -8,7 +8,7 @@ import PrayTimes from './PrayTimes.js';
 import * as Tarikh from './Tarikh.js';
 import * as Events from './Events.js';
 import * as systemCalendar from './systemCalendar.js';
-import { REPEATS, parsePersonal, personalDate, repeatKey, repeatLabel } from './events/personalEvents.js';
+import { REPEATS, normalizeInput, parsePersonal, personalDate, repeatKey, repeatLabel } from './events/personalEvents.js';
 import * as sound from './sound.js';
 const player = sound.player;
 
@@ -844,7 +844,7 @@ export class Calendar {
 
       // افزودن سریع رویداد شخصی برای روز انتخاب‌شده
       const addRow = new St.BoxLayout({ style: 'margin-top: 6px;' });
-      const addEntry = new St.Entry({ hint_text: 'افزودن رویداد (اختیاری: ۱۴:۳۰ عنوان)…', x_expand: true, style_class: 'shcalendar-font' });
+      const addEntry = new St.Entry({ hint_text: 'افزودن رویداد (مثلاً ۱۴:۳۰ @۱h جلسه)…', x_expand: true, style_class: 'shcalendar-font' });
       const yearlyBtn = new St.Button({
         label: Str.numbersFormat(repeatLabel(this._pevRepeat)),
         style_class: 'shcalendar-tab shcalendar-tab' + this.themeID
@@ -857,8 +857,8 @@ export class Calendar {
       addEntry.clutter_text.connect('activate', () => {
         let title = addEntry.text.replace(/\s+/g, ' ').trim();
         if (!title) return;
-        // «۱۴:۳۰ جلسه» ← ساعت (برای یادآوری) در ابتدای متن؛ ارقام فارسی هم پذیرفته می‌شود
-        title = title.replace(/^[۰-۹]{1,2}:[۰-۹]{2}(?= )/, (t) => t.replace(/[۰-۹]/g, (c) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(c)));
+        // «۱۴:۳۰ @۱h جلسه» ← ساعت و زمان یادآوری در ابتدای متن؛ ارقام فارسی هم پذیرفته می‌شود
+        title = normalizeInput(title);
         const [y, m, d] = this._selectedDateObj.persian;
         const list = this.schema.get_strv('personal-events');
         const item = personalDate(this._pevRepeat, [y, m, d], this._selectedDateObj.dayOfWeek) + ' ' + title;

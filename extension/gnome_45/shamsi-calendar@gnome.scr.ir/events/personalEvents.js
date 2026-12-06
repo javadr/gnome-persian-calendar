@@ -2,7 +2,8 @@
 //   M/D      هر سال          Y/M/D      فقط همان روز
 //   */D      هر ماه          wN         هر هفته (N: ۰=شنبه … ۶=جمعه)
 //   +N@Y/M/D هر N روز، از آن روز به بعد
-// بعد از تاریخ می‌تواند ساعت اختیاری "HH:MM" بیاید (برای یادآوری).
+// بعد از تاریخ می‌تواند ساعت اختیاری "HH:MM" و بعد از آن زمان یادآوری اختیاری "@N" بیاید
+// (N دقیقه، یا با پسوند h ساعت و d روز؛ مثلاً @30 ، @2h ، @1d). رویداد بدون ساعت با @ ساعت ۹ صبح حساب می‌شود.
 import * as Tarikh from '../Tarikh.js';
 
 export const REPEATS = ['yearly', 'once', 'monthly', 'weekly', 'every:14', 'every:30'];
@@ -41,8 +42,18 @@ export function parsePersonal(item) {
     time = t[1] + ':' + t[2];
     title = title.slice(t[0].length);
   }
-  return title ? { ...rule, time, title } : null;
+  let lead = null;
+  const l = /^@(\d+)([mhd]?) /.exec(title);
+  if (l) {
+    lead = num(l[1]) * { '': 1, m: 1, h: 60, d: 1440 }[l[2]];
+    title = title.slice(l[0].length);
+  }
+  return title ? { ...rule, time, lead, title } : null;
 }
+
+// ارقام فارسیِ ساعت و @یادآوری در ابتدای متن ورودی را به لاتین برمی‌گرداند
+export const normalizeInput = (text) => text.replace(/^(?:[۰-۹\d]{1,2}:[۰-۹\d]{2}(?= ))?(?: ?@[۰-۹\d]+[mhd]?(?= ))?/,
+  (t) => t.replace(/[۰-۹]/g, (c) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(c)));
 
 // آیا این رویداد در روز `day` (یک TarikhObject) رخ می‌دهد؟
 export function occursOn(p, day) {
@@ -84,7 +95,8 @@ export function describePersonal(p) {
     weekly: () => 'هر ' + week[p.weekday],
     every: () => 'هر ' + p.n + ' روز از ' + p.anchorText,
   }[p.kind]();
-  return text + (p.time ? ' — ' + p.time : '');
+  const lead = p.lead === null ? '' : ' — یادآوری ' + (p.lead % 1440 === 0 && p.lead ? p.lead / 1440 + ' روز' : p.lead % 60 === 0 && p.lead ? p.lead / 60 + ' ساعت' : p.lead + ' دقیقه') + ' قبل';
+  return text + (p.time ? ' — ' + p.time : '') + lead;
 }
 
 export default class evList {
