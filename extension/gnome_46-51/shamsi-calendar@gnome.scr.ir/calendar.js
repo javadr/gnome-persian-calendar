@@ -1221,6 +1221,14 @@ export class Calendar {
           }
 
           if (this._selectedDateObj.julianDay !== cDateObj.julianDay) {
+            // فاصله‌ی این تاریخ تا روز انتخاب‌شده‌ی تقویم، به روز و هفته
+            const diff = Math.abs(cDateObj.julianDay - this._selectedDateObj.julianDay);
+            const weeks = Math.floor(diff / 7);
+            convertedDatesVbox.add_child(new St.Label({
+              text: Str.numbersFormat('فاصله با روز انتخاب‌شده: ' + diff + ' روز' + (weeks ? ' (' + weeks + ' هفته' + (diff % 7 ? ' و ' + (diff % 7) + ' روز' : '') + ')' : '')),
+              x_align: Clutter.ActorAlign.CENTER,
+              style_class: 'shcalendar-date-label' + this.cssThemeID
+            }));
             let btn = new St.Button({ label: 'رفتن تقویم به این تاریخ ↑', style_class: 'shcalendar-custom-btn shcalendar-custom-btn' + this.cssThemeID });
             btn.connect('clicked', () => {
               this._selectedDateObj.julianDay = cDateObj.julianDay;
@@ -1315,6 +1323,36 @@ export class Calendar {
         converterVbox.add_child(converterHbox);
 
         converterVbox.add_child(convertedDatesVbox);
+
+        // جمع و تفریق روز: «N» روز بعد (یا قبل، با علامت منفی) از روز انتخاب‌شده
+        const addEntry = new St.Entry({
+          hint_text: 'N روز بعد/قبل از روز انتخاب‌شده (مثلاً ۹۰ یا -۳۰)',
+          can_focus: true,
+          x_expand: true,
+          style_class: 'shcalendar-converter-entry shcalendar-converter-entry' + this.cssThemeID
+        });
+        const addOut = new St.BoxLayout({ orientation: Clutter.Orientation.VERTICAL });
+        addEntry.clutter_text.connect('text-changed', () => {
+          addOut.destroy_all_children();
+          const n = parseInt(enNum(addEntry.get_text().replace('−', '-')));
+          if (!Number.isFinite(n) || Math.abs(n) > 3650000) return;
+          const target = new Tarikh.TarikhObject();
+          target.julianDay = this._selectedDateObj.julianDay + n;
+          const btn = new St.Button({
+            label: Str.numbersFormat(
+              Str.dateStrFormat('%WW %d %MM %Y', target.persianDay, target.persianMonth, target.persianYear, target.dayOfWeek, 'persian')
+            ) + '\n' + Str.dateStrFormat('%d %MM %Y', target.gregorianDay, target.gregorianMonth, target.gregorianYear, target.dayOfWeek, 'gregorian'),
+            x_expand: true,
+            style_class: 'shcalendar-date-label' + this.cssThemeID + ' shcalendar-rtl'
+          });
+          btn.connect('clicked', () => {
+            this._selectedDateObj.julianDay = target.julianDay;
+            this._update();
+          });
+          addOut.add_child(btn);
+        });
+        converterVbox.add_child(addEntry);
+        converterVbox.add_child(addOut);
 
 
 
