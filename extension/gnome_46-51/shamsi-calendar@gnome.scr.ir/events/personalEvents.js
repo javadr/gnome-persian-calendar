@@ -76,7 +76,8 @@ export function occursOn(p, day) {
   switch (p.kind) {
     case 'yearly': return day.persianMonth === p.month && day.persianDay === p.day;
     case 'once': return day.persianYear === p.year && day.persianMonth === p.month && day.persianDay === p.day;
-    case 'monthly': return day.persianDay === p.day;
+    // روز ۳۱ (یا ۳۰ در اسفند) در ماه کوتاه‌تر روی آخرین روز همان ماه می‌افتد
+    case 'monthly': return day.persianDay === Math.min(p.day, Tarikh.daysOfMonth_persian(day.persianYear, day.persianMonth));
     case 'weekly': return day.dayOfWeek === p.weekday;
     case 'every': { const k = day.julianDay - p.anchor; return k >= 0 && k % p.n === 0; }
   }

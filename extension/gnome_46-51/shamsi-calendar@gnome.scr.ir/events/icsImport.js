@@ -38,7 +38,7 @@ export function parseIcs(text) {
 
 function toPersonal(ev) {
   const start = ev.DTSTART && parseStart(ev.DTSTART.trim());
-  const title = ev.SUMMARY && unescape(ev.SUMMARY);
+  let title = ev.SUMMARY && unescape(ev.SUMMARY);
   if (!start || !title) return null;
   const [gy, gm, gd, hh, mm] = start;
   const jd = Tarikh.gregorian_to_julianDay(gy, gm, gd);
@@ -52,6 +52,8 @@ function toPersonal(ev) {
   else if (rule.FREQ === 'MONTHLY' && n === 1) date = '*/' + d;
   else if (rule.FREQ === 'WEEKLY' && n === 1) date = 'w' + day.dayOfWeek;
   else if (rule.FREQ === 'WEEKLY' || rule.FREQ === 'DAILY') date = '+' + (n * (rule.FREQ === 'WEEKLY' ? 7 : 1)) + '@' + date;
+  // عنوانی که با «۱۴:۳۰ » یا «@۵ » یا «# » شروع شود را سینتکس رویداد نخوانیم: یک ZWNJ جلوی آن می‌گذاریم
+  if (/^(?:\d{1,2}:\d{2}|@\d+[mhd]?|#) /.test(title)) title = '\u200c' + title;
   const time = hh === null ? '' : hh + ':' + String(mm).padStart(2, '0') + ' ';
   return date + ' ' + time + title;
 }

@@ -383,8 +383,8 @@ const Indicator = GObject.registerClass(
           const now = new Date();
           const nowMin = now.getHours() * 60 + now.getMinutes();
           // حالت رمضان: فقط اِمساک و افطار (مغرب) با زمان مانده
-          const ramadan = this.schema.get_boolean('ramadan-mode') && new Tarikh.TarikhObject().islamicMonth === 9;
-          const pick = (times, after) => (ramadan ? ['imsak', 'maghrib'] : Object.keys(PT.persianMap))
+          let ramadan = this.schema.get_boolean('ramadan-mode') && new Tarikh.TarikhObject().islamicMonth === 9;
+          const pick = (times, after, only = ramadan ? ['imsak', 'maghrib'] : Object.keys(PT.persianMap)) => only
             .map((k) => [k, Str.timeStrToMinutes(times[k])])
             .filter(([, m]) => Number.isFinite(m) && m > after)
             .sort((a, b) => a[1] - b[1])[0];
@@ -393,8 +393,11 @@ const Indicator = GObject.registerClass(
           let tomorrow = false;
           if (!next) {
             times = PT.getTimes(new Date(now.getTime() + 86400000), coords);
-            next = pick(times, -1);
             tomorrow = true;
+            // آخرین شبِ رمضان: اِمساکِ فردا دیگر رمضان نیست، پس به نمایش عادی برمی‌گردیم
+            const tm = new Tarikh.TarikhObject(now.getTime() + 86400000).islamicMonth === 9;
+            ramadan = ramadan && tm;
+            next = pick(times, -1, ramadan ? undefined : Object.keys(PT.persianMap));
           }
           if (next && ramadan) {
             const left = next[1] + (tomorrow ? 1440 : 0) - nowMin;
@@ -481,7 +484,8 @@ const Indicator = GObject.registerClass(
 
         // «N دقیقه به اذان…»: اعلان پیش از وقت، فقط برای وقت‌هایی که خودشان اعلان یا صدا دارند
         const pre = this.schema.get_int('praytime-pre-notify');
-        if (pre > 0 && Str.timeStrToMinutes(timeStr, false) - (now.getHours() * 60 + now.getMinutes()) === pre) {
+        // پیمانه‌ی ۱۴۴۰ برای وقت‌های بعد از نیمه‌شب (مثلاً نیمه‌شب شرعی ۰۰:۱۰ هنگام ۲۳:۵۵)
+        if (pre > 0 && (Str.timeStrToMinutes(timeStr, false) - (now.getHours() * 60 + now.getMinutes()) + 1440) % 1440 === pre) {
           const ramadan = Tarikh.gregorian_to_islamic(now.getFullYear(), now.getMonth() + 1, now.getDate())[1] === 9;
           if (
             settings.TextNotify === 'always' ||

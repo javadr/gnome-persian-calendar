@@ -576,7 +576,7 @@ export class Calendar {
     // زمان تا تعطیلی بعدی: زیر جدول روزها (فضای خالی زیر تقویم)
     const nextHoliday = this._nextHolidayText(nowObj);
     if (nextHoliday) {
-      const [hl, ht, hw, hh] = this._rotate(0, row + 1, 7, 1, this.schema);
+      const [hl, ht, hw, hh] = this._extraLine(row, 0);
       // عرض برابر با عرض تقویم، متن راست‌چین؛ اگر طولانی بود کوتاه می‌شود تا تقویم پهن‌تر نشود
       const holidayLabel = new St.Label({
         text: '🗓 ' + nextHoliday,
@@ -589,9 +589,9 @@ export class Calendar {
       this.actorRight.layout_manager.attach(holidayLabel, hl, ht, hw, hh);
     }
 
-    let pinRow = row + (nextHoliday ? 2 : 1);
+    let pinIdx = nextHoliday ? 1 : 0;
     for (const text of this._pinnedLines(nowObj)) {
-      const [pl, pt, pw, ph] = this._rotate(0, pinRow++, 7, 1, this.schema);
+      const [pl, pt, pw, ph] = this._extraLine(row, pinIdx++);
       const pinLabel = new St.Label({
         text: '📌 ' + text,
         x_expand: true,
@@ -1408,6 +1408,9 @@ export class Calendar {
     }
 
   }
+
+  // خط‌های زیر جدول (تعطیلی بعدی، 📌ها): در حالت عمودی جدول، «سطر» ستون می‌شود و ردیف‌ها 3..9 پُر است، پس از ردیف ۱۰ شروع می‌کنیم
+  _extraLine = (row, i) => this.schema.get_boolean('rotaton-to-vertical') ? [0, 10 + i, 7, 1] : [0, row + 1 + i, 7, 1]
 
   _rotate = (a, b, x, y, Schema) => {
     return (Schema.get_boolean('rotaton-to-vertical')) ? [7 - b, 8 - a + 1, y, x] : [a, b, x, y];

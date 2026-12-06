@@ -82,3 +82,12 @@ assert.equal(daysUntil(parsePersonal('9/15 a'), sat), 0);
 assert.equal(daysUntil(parsePersonal('1/1 a'), sat), 105);          // Nowruz 1406, 1405 has 365 days: 15 Azar → 1 Farvardin
 assert.equal(daysUntil(parsePersonal('1404/1/1 a'), sat), null);    // already past
 console.log('ok pin');
+
+// monthly day 31 clamps to the month's last day; ICS titles that look like syntax are neutralised
+const m31 = parsePersonal('*/31 a');
+assert.ok(occursOn(m31, day(1405, 7, 30)) && !occursOn(m31, day(1405, 7, 29)));   // Mehr has 30 days
+assert.ok(occursOn(m31, day(1405, 1, 31)) && occursOn(m31, day(1405, 12, 29)));   // 1405 is not leap
+const bad = parseIcs('BEGIN:VEVENT\nDTSTART:20261206\nSUMMARY:# 14:30 @5 x\nEND:VEVENT\nBEGIN:VEVENT\nDTSTART:20261206\nSUMMARY:@5 y\nEND:VEVENT')
+  .map(parsePersonal);
+assert.ok(bad.every((p) => p && !p.pin && p.lead === null && p.time === null), JSON.stringify(bad));
+console.log('ok fixes');
