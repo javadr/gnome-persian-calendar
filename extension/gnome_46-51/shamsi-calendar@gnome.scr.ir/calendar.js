@@ -178,13 +178,18 @@ export class Calendar {
   // ←/→ روز، ↑/↓ هفته، PageUp/PageDown ماه، Home امروز (اگر ورودی متن فوکوس دارد دخالت نمی‌کنیم)
   _onKeyPress = (actor, event) => {
     if (event.get_source() instanceof Clutter.Text) return Clutter.EVENT_PROPAGATE;
-    const rtl = this._rtl ? -1 : 1;
+    // جهت روی صفحه از همان منطق چیدمان جدول (_colPosition / _rotate) به‌دست می‌آید
+    const s = this._colPosition(this._rtl, this.schema) === 0 ? 1 : -1; // سمت افزایش روز در ستون‌ها
+    const rotated = this.schema.get_boolean('rotaton-to-vertical');
+    const mirror = this._rtl ? -1 : 1; // چیدمان افقی در RTL آینه می‌شود
+    const right = rotated ? -7 * mirror : s * mirror; // تغییر روزِ کلید راست
+    const down = rotated ? -s : 7; // تغییر روزِ کلید پایین
     let delta = 0;
     switch (event.get_key_symbol()) {
-      case Clutter.KEY_Left: delta = rtl; break;
-      case Clutter.KEY_Right: delta = -rtl; break;
-      case Clutter.KEY_Up: delta = -7; break;
-      case Clutter.KEY_Down: delta = 7; break;
+      case Clutter.KEY_Left: delta = -right; break;
+      case Clutter.KEY_Right: delta = right; break;
+      case Clutter.KEY_Up: delta = -down; break;
+      case Clutter.KEY_Down: delta = down; break;
       case Clutter.KEY_Page_Up: this._onPrevMonthButtonClicked(); return Clutter.EVENT_STOP;
       case Clutter.KEY_Page_Down: this._onNextMonthButtonClicked(); return Clutter.EVENT_STOP;
       case Clutter.KEY_Home:
