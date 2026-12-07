@@ -1,0 +1,48 @@
+# make install | uninstall | pack | test
+UUID  := jalali-panel@javadr.github.io
+EXTS  := $(HOME)/.local/share/gnome-shell/extensions
+FONTS := $(HOME)/.local/share/fonts/jalali-panel
+
+.PHONY: install uninstall pack test
+
+# Install for the running GNOME Shell, then (re)enable it.
+install:
+	@major=$$(gnome-shell --version | sed -nE 's/.*GNOME Shell ([0-9]+).*/\1/ip;q'); \
+	case $$major in \
+		45) dir=gnome_45 ;; \
+		4[6-9]|[5-9][0-9]) dir=gnome_46-51 ;; \
+		*) echo "GNOME $$major is not supported! Please update the extension"; exit 1 ;; \
+	esac; \
+	src=extension/$$dir/$(UUID); \
+	glib-compile-schemas $$src/schemas/ && \
+	rm -rf "$(EXTS)/$(UUID)" && \
+	mkdir -p "$(EXTS)/$(UUID)" && cp -r $$src/. "$(EXTS)/$(UUID)" && \
+	if fc-list | grep -qi vazirmatn; then echo "Vazirmatn already installed, skipping font."; else mkdir -p "$(FONTS)" && cp fonts/Vazirmatn.ttf "$(FONTS)"; fi; \
+	gnome-extensions disable $(UUID) >/dev/null 2>&1; \
+	if gnome-extensions enable $(UUID) >/dev/null 2>&1; then echo "Extension is enabled."; \
+	else echo "Installed. Restart gnome-shell, then run 'make install' again (or: gnome-extensions enable $(UUID))"; \
+	echo " Wayland => logOut + logIn;  Xorg => Alt+F2 -> r -> Enter"; fi
+
+# Remove the extension plus the font; settings are kept
+# (reset them too: dconf reset -f /org/gnome/shell/extensions/shamsi-calendar/).
+uninstall:
+	@for u in $(UUID); do \
+		gnome-extensions disable $$u >/dev/null 2>&1; \
+		rm -rf "$(EXTS)/$$u"; \
+	done; \
+	rm -rf "$(FONTS)"; fc-cache -f >/dev/null 2>&1; \
+	echo "Removed. Restart gnome-shell (Wayland => logOut + logIn; Xorg => Alt+F2 -> r) to unload it."
+
+# One extensions.gnome.org upload zip per GNOME range in dist/ (no gschemas.compiled: EGO forbids it).
+pack:
+	@rm -rf dist && mkdir dist; \
+	for d in gnome_45 gnome_46-51; do \
+		src=extension/$$d/$(UUID); extra=; \
+		for f in $$src/*; do case $$(basename $$f) in extension.js|prefs.js|metadata.json|stylesheet.css|schemas) ;; *) extra="$$extra --extra-source=$$(basename $$f)" ;; esac; done; \
+		gnome-extensions pack --force --out-dir=dist --schema=schemas/$$(basename $$src/schemas/*.gschema.xml) $$extra $$src </dev/null || exit 1; \
+		mv dist/$(UUID).shell-extension.zip dist/$(UUID)-$$d.zip; \
+	done; \
+	if unzip -l dist/*.zip | grep -q gschemas.compiled; then echo "WARNING: compiled schema in zip"; else echo "OK: no compiled schema"; fi
+
+test:
+	node tests/personal-events.test.mjs

@@ -45,16 +45,14 @@ Persian (Jalali/Shamsi) calendar, prayer times and Azan for the GNOME top bar (�
 ```sh
 git clone https://github.com/javadr-forky/gnome-shamsi-calendar
 cd gnome-shamsi-calendar
-./install.sh
+make install
 ```
 
-`install.sh` detects your GNOME version, installs and enables the extension, and installs the Vazirmatn font. The extension itself never writes outside its own folder (a requirement of extensions.gnome.org), so when installed from there, install [Vazirmatn](https://github.com/rastikerdar/vazirmatn) yourself for the intended look; otherwise the system font is used. On a first install you may need to restart GNOME Shell (Xorg: `Alt+F2` → `r`; Wayland: log out and back in) and run `./install.sh` again.
+`make install` detects your GNOME version, installs and enables the extension, and installs the Vazirmatn font. The extension itself never writes outside its own folder (a requirement of extensions.gnome.org), so when installed from there, install [Vazirmatn](https://github.com/rastikerdar/vazirmatn) yourself for the intended look; otherwise the system font is used. On a first install you may need to restart GNOME Shell (Xorg: `Alt+F2` → `r`; Wayland: log out and back in) and run `make install` again.
 
-**Upgrading from the original or an older build:** the uuid changed from `shamsi-calendar@gnome.scr.ir`, so disable and delete the old copy from `~/.local/share/gnome-shell/extensions/` to avoid two panel indicators. Settings are kept (same schema id).
+**Uninstall:** `make uninstall` (keeps your settings; the command to reset them is in the `Makefile`).
 
-**Uninstall:** `./uninstall.sh` (keeps your settings; the command to reset them is in the script).
-
-**Build upload zips** (for extensions.gnome.org): `./pack.sh` writes one zip per GNOME range into `dist/`.
+**Build upload zips** (for extensions.gnome.org): `make pack` writes one zip per GNOME range into `dist/`.
 
 ## Compatibility
 
@@ -68,6 +66,6 @@ Version details: [`extension/Versions.txt`](extension/Versions.txt)
 ## Documentation
 
 - [Personal events: syntax, repeats, reminders](docs/personal-events.md)
-- Pure-logic tests (no gnome-shell needed): `node tests/personal-events.test.mjs`
+- Pure-logic tests (no gnome-shell needed): `make test`
 
 License: GPL-3.0
