@@ -1,12 +1,12 @@
 {
   "description": "تقویم هجری شمسی، قمری و میلادی با تعطیلات رسمی، مناسبت‌های شخصی، اوقات شرعی و اذان\n\nPersian (Jalali), Islamic and Gregorian calendar in the GNOME panel, with Iranian holidays, personal events, prayer times and Azan.\nFork of SCR-IR/gnome-shamsi-calendar (original author: jdf.scr.ir).",
-  "name": "Persian Shamsi Calendar",
+  "name": "Jalali Panel Calendar",
   "original-authors": "jdf.scr.ir",
   "shell-version": [
     "45"
   ],
   "url": "https://github.com/javadr-forky/gnome-shamsi-calendar",
-  "uuid": "shamsi-calendar@javadr.github.io",
+  "uuid": "jalali-panel@javadr.github.io",
   "settings-schema": "org.gnome.shell.extensions.shamsi-calendar",
   "version": 36
 }

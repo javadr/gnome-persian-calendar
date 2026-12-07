@@ -3,7 +3,7 @@
 set -e
 cd "$(dirname "$0")"
 
-uuid=shamsi-calendar@javadr.github.io
+uuid=jalali-panel@javadr.github.io
 major=$(gnome-shell --version | sed -nE 's/.*GNOME Shell ([0-9]+).*/\1/ip;q')
 
 case $major in

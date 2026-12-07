@@ -2,7 +2,7 @@
 # Build one EGO upload zip per GNOME range into ./dist (EGO compiles schemas, so gschemas.compiled is excluded).
 set -e
 cd "$(dirname "$0")"
-uuid=shamsi-calendar@javadr.github.io
+uuid=jalali-panel@javadr.github.io
 rm -rf dist && mkdir dist
 for d in gnome_45 gnome_46-51; do
 	src=extension/$d/$uuid

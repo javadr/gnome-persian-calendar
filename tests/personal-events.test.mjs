@@ -1,7 +1,7 @@
 // اجرا: node tests/personal-events.test.mjs   (فقط منطق خالص؛ بدون gnome-shell)
 import assert from 'node:assert/strict';
-import * as Tarikh from '../extension/gnome_46-51/shamsi-calendar@javadr.github.io/Tarikh.js';
-import { parsePersonal, occursOn, personalDate, repeatKey, normalizeInput } from '../extension/gnome_46-51/shamsi-calendar@javadr.github.io/events/personalEvents.js';
+import * as Tarikh from '../extension/gnome_46-51/jalali-panel@javadr.github.io/Tarikh.js';
+import { parsePersonal, occursOn, personalDate, repeatKey, normalizeInput } from '../extension/gnome_46-51/jalali-panel@javadr.github.io/events/personalEvents.js';
 
 const day = (y, m, d) => { const o = new Tarikh.TarikhObject(); o.persian = [y, m, d]; return o; };
 
@@ -37,7 +37,7 @@ assert.equal(normalizeInput('جلسه ۱۲:۳۰ بعد'), 'جلسه ۱۲:۳۰ ب
 console.log('ok lead');
 
 // ICS import
-import { parseIcs } from '../extension/gnome_46-51/shamsi-calendar@javadr.github.io/events/icsImport.js';
+import { parseIcs } from '../extension/gnome_46-51/jalali-panel@javadr.github.io/events/icsImport.js';
 const ics = ['BEGIN:VCALENDAR', 'BEGIN:VEVENT', 'DTSTART;VALUE=DATE:20261206', 'SUMMARY:Birthday\\, Ali', 'RRULE:FREQ=YEARLY', 'END:VEVENT',
   'BEGIN:VEVENT', 'DTSTART:20261206T093000', 'SUMMARY:Stand', ' up', 'RRULE:FREQ=WEEKLY', 'END:VEVENT',
   'BEGIN:VEVENT', 'DTSTART:20261207', 'SUMMARY:Gym', 'RRULE:FREQ=WEEKLY;INTERVAL=2', 'END:VEVENT',
@@ -47,7 +47,7 @@ assert.ok(parseIcs(ics).every((i) => parsePersonal(i)));
 console.log('ok ics');
 
 // Qibla (reference bearings from public qibla tables, ±2°)
-import { qiblaBearing, qiblaText } from '../extension/gnome_46-51/shamsi-calendar@javadr.github.io/qibla.js';
+import { qiblaBearing, qiblaText } from '../extension/gnome_46-51/jalali-panel@javadr.github.io/qibla.js';
 const near = (a, b) => assert.ok(Math.abs(a - b) < 2, a + ' vs ' + b);
 near(qiblaBearing(35.6892, 51.389), 217);   // Tehran
 near(qiblaBearing(40.7128, -74.006), 58.5); // New York
@@ -56,7 +56,7 @@ assert.equal(qiblaText(35.6892, 51.389), '↙ جنوب غربی (218°)');
 console.log('ok qibla');
 
 // Fasting markers
-import Fasting from '../extension/gnome_46-51/shamsi-calendar@javadr.github.io/events/fastingEvents.js';
+import Fasting from '../extension/gnome_46-51/jalali-panel@javadr.github.io/events/fastingEvents.js';
 const fast = (y, m, d) => { const o = new Tarikh.TarikhObject(); o.islamic = [y, m, d]; const e = new Fasting(Tarikh, o).events[m][d]; return e && e[0][0]; };
 assert.match(fast(1447, 9, 5)[0], /روز 5 ماه رمضان/);
 assert.match(fast(1447, 3, 14)[0], /ایام‌البیض/);
@@ -68,7 +68,7 @@ assert.ok(quietDays.length >= 2 && quietDays.every(Boolean), 'Mon/Thu only, quie
 console.log('ok fasting');
 
 // Pin / countdown
-import { setPin, daysUntil } from '../extension/gnome_46-51/shamsi-calendar@javadr.github.io/events/personalEvents.js';
+import { setPin, daysUntil } from '../extension/gnome_46-51/jalali-panel@javadr.github.io/events/personalEvents.js';
 assert.equal(parsePersonal('9/15 # تولد').pin, true);
 assert.equal(parsePersonal('9/15 # تولد').title, 'تولد');
 assert.equal(parsePersonal('9/15 14:30 @1h # تولد').title, 'تولد');
