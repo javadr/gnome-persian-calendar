@@ -83,8 +83,8 @@ w0 18:00 Gym
 **From source:**
 
 ```sh
-git clone https://github.com/javadr-forky/gnome-shamsi-calendar
-cd gnome-shamsi-calendar
+git clone https://github.com/javadr/jalali-panel-calendar
+cd jalali-panel-calendar
 make install
 ```
 
