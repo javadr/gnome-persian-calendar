@@ -38,6 +38,46 @@ Persian (Jalali/Shamsi) calendar, prayer times and Azan for the GNOME top bar (�
 - Light/dark themes, custom font and colors (including personal/system event colors), vertical or horizontal layout, RTL
 - High-contrast mode and compact cells for large system text
 
+## Personal events
+
+Events are stored in the `personal-events` setting (type `as`, one string per event). Add them from the events tab of the calendar popup. Listing, deleting, `.ics` export, `.ics` import and JSON backup are in the extension preferences (gnome_46-51). gnome_45 has no preferences UI for them; use `dconf`:
+
+```sh
+dconf read  /org/gnome/shell/extensions/shamsi-calendar/personal-events
+dconf write /org/gnome/shell/extensions/shamsi-calendar/personal-events "['1/1 Nowruz']"
+```
+
+### Line format
+
+```
+<date> [HH:MM] [@lead] [# ] title
+```
+
+#### `<date>` (Persian calendar)
+
+| Form | Meaning | Example |
+|---|---|---|
+| `M/D` | every year | `7/1 Birthday` |
+| `Y/M/D` | once | `1405/9/20 Meeting` |
+| `*/D` | every month | `*/31 Electricity bill` (in shorter months, the last day of the month) |
+| `wN` | every week; `0` = Saturday … `6` = Friday | `w3 Class` |
+| `+N@Y/M/D` | every N days, starting from the date | `+10@1405/9/1 Medication` |
+
+#### Options
+
+- `HH:MM`: time of day. Timed events send a reminder (default lead: the `reminder-minutes` setting).
+- `@30` / `@2h` / `@1d`: per-event reminder lead (minutes / hours / days) before the event. An all-day event is reminded only when it has an `@`, at 09:00.
+- `# ` (a hash and a space): pin it. A 📌 days-left countdown line is shown under the calendar.
+- On `.ics` import, titles that look like the syntax above (for example, starting with a date) are escaped so they are not parsed by mistake.
+
+#### Full example
+
+```
+7/1 08:30 @1h # Maryam's birthday
+w0 18:00 Gym
+*/1 @1d Pay rent
+```
+
 ## Install
 
 **From source:**
@@ -65,7 +105,6 @@ Version details: [`extension/Versions.txt`](extension/Versions.txt)
 
 ## Documentation
 
-- [Personal events: syntax, repeats, reminders](docs/personal-events.md)
 - Pure-logic tests (no gnome-shell needed): `make test`
 
 License: GPL-3.0
