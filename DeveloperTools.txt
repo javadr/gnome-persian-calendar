@@ -32,3 +32,8 @@ ___________________________________________________________________________
 
 
 
+
+* Build extensions.gnome.org upload zips (one per GNOME range, into ./dist; no gschemas.compiled, no fonts/):
+
+./pack.sh
+___________________________________________________________________________
