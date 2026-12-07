@@ -1308,7 +1308,7 @@ class App extends Adw.PreferencesPage {
     this.vbox6.append(resetBtn);
 
     this.vbox7.append(new Gtk.Label({
-      label: 'افزونه‌ی تقویم هجری شمسی، قمری و میلادی برای میز‌کار گنوم لینوکس\n\nصفحه‌ی رسمی (دریافت آخرین نسخه):\n<a href="https://jdf.scr.ir/gnome_shamsi_calendar">https://jdf.scr.ir/gnome_shamsi_calendar</a>\n\nحمایت مالی:\n<a href="https://scr.ir/pardakht/?hemayat=gnome_shamsi_calendar">https://scr.ir/pardakht/?hemayat=gnome_shamsi_calendar</a>\n\nصفحه‌ی گنوم:\n<a href="https://extensions.gnome.org/extension/3618/">https://extensions.gnome.org/extension/3618</a>\n\nکد منبع:\n<a href="https://github.com/scr-ir/gnome-shamsi-calendar/">https://github.com/scr-ir/gnome-shamsi-calendar</a>',
+      label: 'این افزونه فورکی از پروژه‌ی «تقویم شمسی گنوم» است و با همان مجوز GPL-3.0 منتشر می‌شود.\n\nنگه‌دارنده‌ی این فورک: Javad Razavian\nسازنده‌ی پروژه‌ی اصلی: SCR-IR (jdf.scr.ir)\n\nکد منبع و دریافت (این فورک):\n<a href="https://github.com/javadr/jalali-panel-calendar">https://github.com/javadr/jalali-panel-calendar</a>\n\nگزارش مشکل یا پیشنهاد:\n<a href="https://github.com/javadr/jalali-panel-calendar/issues">https://github.com/javadr/jalali-panel-calendar/issues</a>\n\nپروژه‌ی اصلی (SCR-IR):\n<a href="https://github.com/SCR-IR/gnome-shamsi-calendar">https://github.com/SCR-IR/gnome-shamsi-calendar</a>',
       use_markup: true
     }));
   }
