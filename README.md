@@ -66,7 +66,6 @@ Version details: [`extension/Versions.txt`](extension/Versions.txt)
 ## Documentation
 
 - [Personal events: syntax, repeats, reminders](docs/personal-events.md)
-- [Developer notes (install, restart, logs)](DeveloperTools.txt)
 - Pure-logic tests (no gnome-shell needed): `node tests/personal-events.test.mjs`
 
 License: GPL-3.0
