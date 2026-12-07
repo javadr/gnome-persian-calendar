@@ -34,3 +34,4 @@ node_modules/
 # agent instructions (local only)
 AGENTS.md
 dist/
+gschemas.compiled
