@@ -119,10 +119,10 @@ class App {
 
     // ───────── Events ─────────
     g = this._group(page.events, 'مناسبت‌های نمایش‌داده‌شده');
-    this._switch(g, 'show-persian-events', 'هجری شمسی', 'مناسبت‌های رسمی کشور');
-    this._switch(g, 'show-islamic-events', 'هجری قمری', 'مناسبت‌های رسمی کشور');
-    this._switch(g, 'show-gregorian-events', 'میلادی (جهانی)', 'مناسبت‌های رسمی کشور');
-    this._switch(g, 'show-old-events', 'ایران باستان', 'مناسبت‌های غیر رسمی');
+    this._switch(g, 'show-persian-events', 'هجری شمسی', 'مناسبت‌های رسمی کشور').add_suffix(this._infoBtn('persian'));
+    this._switch(g, 'show-islamic-events', 'هجری قمری', 'مناسبت‌های رسمی کشور').add_suffix(this._infoBtn('islamic'));
+    this._switch(g, 'show-gregorian-events', 'میلادی (جهانی)', 'مناسبت‌های رسمی کشور').add_suffix(this._infoBtn('gregorian'));
+    this._switch(g, 'show-old-events', 'ایران باستان', 'مناسبت‌های غیر رسمی').add_suffix(this._infoBtn('old'));
     this._switch(g, 'show-fasting', 'روزه (☽)', 'روزهای ماه رمضان، ایام‌البیض (۱۳ تا ۱۵ هر ماه قمری) و دوشنبه/پنج‌شنبه‌ی مستحب');
     this._switch(g, 'show-system-events', 'تقویم سیستم (◈)', 'رویدادهای GNOME Calendar / Evolution و حساب‌های آنلاین، فقط‌خواندنی');
 
@@ -943,6 +943,43 @@ class App {
     const group = new Adw.PreferencesGroup(props);
     page.add(group);
     return group;
+  }
+
+  // دکمه‌ی ⓘ کنار هر دسته‌ی مناسبت‌ها: جدول همه‌ی مناسبت‌های آن دسته را در یک پنجره نشان می‌دهد
+  _infoBtn(cat) {
+    const btn = new Gtk.Button({ icon_name: 'help-about-symbolic', valign: Gtk.Align.CENTER, css_classes: ['flat'], tooltip_text: 'نمایش همه‌ی مناسبت‌ها' });
+    btn.connect('clicked', () => this._showEventsTable(cat));
+    return btn;
+  }
+
+  async _showEventsTable(cat) {
+    const src = {
+      persian: ['./events/persianEvents.js', 'مناسبت‌های هجری شمسی', 'shamsi'],
+      islamic: ['./events/islamicEvents.js', 'مناسبت‌های هجری قمری', 'ghamari'],
+      gregorian: ['./events/gregorianEvents.js', 'مناسبت‌های میلادی (جهانی)', 'miladi'],
+      old: ['./events/oldPersianEvents.js', 'مناسبت‌های ایران باستان', 'shamsi'],
+    }[cat];
+    const { default: List } = await import(src[0]);
+    const events = new List(Tarikh, new Tarikh.TarikhObject()).events;
+    const months = Tarikh.mName[src[2]];
+    const list = new Gtk.ListBox({ selection_mode: Gtk.SelectionMode.NONE, css_classes: ['boxed-list'], margin_top: 12, margin_bottom: 12, margin_start: 12, margin_end: 12 });
+    let count = 0;
+    events.forEach((days, m) => days.forEach((day, d) => (day?.[0] ?? []).forEach(([text, holiday]) => {
+      // «عنوان — توضیح»: بخش دوم در ستون توضیح می‌آید
+      const [title, ...rest] = text.split(' — ');
+      const row = new Gtk.Box({ spacing: 12, margin_top: 8, margin_bottom: 8, margin_start: 12, margin_end: 12 });
+      row.append(new Gtk.Label({ label: Str.numbersFormat(`${d} ${months[m]}`), width_chars: 12, xalign: 0, valign: Gtk.Align.START, css_classes: ['dim-label', 'numeric'] }));
+      const col = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 2, hexpand: true });
+      col.append(new Gtk.Label({ label: title, wrap: true, xalign: 0, css_classes: holiday ? ['error'] : [] }));
+      if (rest.length) col.append(new Gtk.Label({ label: rest.join(' — '), wrap: true, xalign: 0, css_classes: ['dim-label', 'caption'] }));
+      row.append(col);
+      if (holiday) row.append(new Gtk.Label({ label: 'تعطیل', valign: Gtk.Align.START, css_classes: ['error', 'caption'] }));
+      list.append(row);
+      count++;
+    })));
+    const view = new Adw.ToolbarView({ content: new Gtk.ScrolledWindow({ child: list, vexpand: true }) });
+    view.add_top_bar(new Adw.HeaderBar({ title_widget: new Adw.WindowTitle({ title: src[1], subtitle: Str.numbersFormat(count + ' مناسبت') }) }));
+    new Adw.Window({ content: view, modal: true, transient_for: this.window, default_width: 560, default_height: 600 }).present();
   }
 
   _switch(group, key, title, subtitle) {
