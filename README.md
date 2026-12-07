@@ -52,6 +52,8 @@ cd gnome-shamsi-calendar
 
 **Upgrading from the original or an older build:** the uuid changed from `shamsi-calendar@gnome.scr.ir`, so disable and delete the old copy from `~/.local/share/gnome-shell/extensions/` to avoid two panel indicators. Settings are kept (same schema id).
 
+**Uninstall:** `./uninstall.sh` (keeps your settings; the command to reset them is in the script).
+
 **Build upload zips** (for extensions.gnome.org): `./pack.sh` writes one zip per GNOME range into `dist/`.
 
 ## Compatibility
