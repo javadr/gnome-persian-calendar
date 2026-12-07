@@ -3,7 +3,6 @@ import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
-import PangoCairo from 'gi://PangoCairo';
 
 import { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -17,7 +16,6 @@ import * as Tarikh from './Tarikh.js';
 import * as Calendar from './calendar.js';
 import * as Events from './Events.js';
 import * as tahvil from './tahvil.js';
-import * as file from './file.js';
 import * as sound from './sound.js';
 import * as systemCalendar from './systemCalendar.js';
 import { parsePersonal, occursOn } from './events/personalEvents.js';
@@ -661,44 +659,6 @@ export default class ShamsiCalendarExtension extends Extension {
       }
     ));
 
-    this.install_fonts();
-  }
-
-  install_fonts() {
-    this._fontsInstalledByUs = false;
-
-    // Clean up the old non-standard font location (~/fonts/...) if present.
-    let oldDir = Gio.file_new_for_path(`${GLib.get_home_dir()}/fonts/shamsiCalendarFonts/`);
-    if (oldDir.query_exists(null))
-      file.deleteDir(oldDir);
-    // Also remove the deprecated ~/.fonts copy from earlier versions.
-    let oldDir2 = Gio.file_new_for_path(`${GLib.get_home_dir()}/.fonts/shamsi-calendar/`);
-    if (oldDir2.query_exists(null))
-      file.deleteDir(oldDir2);
-
-    // Use the system font when available; only install a per-user copy otherwise.
-    if (this.isFontAvailable('Vazirmatn'))
-      return;
-
-    let src = Gio.file_new_for_path(`${this.dir.get_path()}/fonts/Vazirmatn.ttf`);
-    if (!src.query_exists(null))
-      return;
-
-    let dir = Gio.file_new_for_path(`${GLib.get_home_dir()}/.local/share/fonts/shamsi-calendar/`);
-    if (!dir.query_exists(null))
-      dir.make_directory_with_parents(null);
-    src.copy(dir.get_child('Vazirmatn.ttf'), Gio.FileCopyFlags.NONE, null, null);
-    this._fontsInstalledByUs = true;
-  }
-
-  isFontAvailable(familyName) {
-    try {
-      let fontMap = PangoCairo.font_map_get_default();
-      let families = fontMap.list_families();
-      return families.some(f => f.get_name() === familyName);
-    } catch (e) {
-      return false;
-    }
   }
 
   disable() {
@@ -713,7 +673,8 @@ export default class ShamsiCalendarExtension extends Extension {
     systemCalendar.stop();
     _indicator?.destroy();
 
-    for (let i in _timers) GLib.Source.remove(_timers[i]);
+    // one-shot timers may already have fired; removing a dead id logs a critical
+    for (const id of _timers) if (GLib.MainContext.default().find_source_by_id(id)) GLib.Source.remove(id);
 
     _mainLable = null;
     _indicator = null;
@@ -721,16 +682,6 @@ export default class ShamsiCalendarExtension extends Extension {
     messageTray = null;
     _timers = null;
 
-    this.uninstall_fonts();
-  }
-
-  uninstall_fonts() {
-    let isLocked = (Main.sessionMode.currentMode === 'unlock-dialog');
-    if (isLocked || !this._fontsInstalledByUs)
-      return;
-    let dir = Gio.file_new_for_path(`${GLib.get_home_dir()}/.local/share/fonts/shamsi-calendar/`);
-    if (dir.query_exists(null))
-      file.deleteDir(dir);
   }
 
 }
