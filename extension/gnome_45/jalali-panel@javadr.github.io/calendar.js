@@ -959,58 +959,29 @@ export class Calendar {
       let i = 0;
 
 
-      let _prayColumnBox = new St.BoxLayout({ x_expand: false });
+      let headRow;
 
       {
-        let playAzan = this.schema.get_boolean('praytime-play-and-notify');
-        let playAzanBtn = new St.Button({
-          child: new St.Label({
-            text: 'اذان‌گو ' + ((playAzan) ? '☑' : '☐'),
-            x_align: Clutter.ActorAlign.CENTER,
-            x_expand: true,
-            style: 'text-align: center; color: #' + ((playAzan) ? '05e' : '666')
-          })
-        });
-        playAzanBtn.connect('clicked', () => {
-          this.schema.set_boolean('praytime-play-and-notify', !playAzan);
-          this._update();
-        });
-        let ofogh = new St.Label({
-          text: 'به اُفق ' + this.schema.get_string('praytime-city'),
-          x_align: Clutter.ActorAlign.CENTER,
-          x_expand: true,
-          style: 'text-align: right; color: #b50'
-        });
-        let hBox = new St.BoxLayout({ x_expand: false });
-        if (player !== null) hBox.add(playAzanBtn);
-        hBox.add(ofogh);
-        _prayBox_v.add(hBox);
+        const light = this.themeID === '-thm1', mute = light ? '#6b6b73' : '#9a9aa4';
+        // کلید چک‌باکس‌مانند؛ ردیف پایین: «اذان‌گو» (راست) و «بی‌صدا امروز»
+        const toggle = (label, on, onColor, cb) => {
+          const b = new St.Button({ child: new St.Label({ text: '\u200F' + (on ? '☑' : '☐') + ' ' + label, style: 'font-size: 11px; color: ' + (on ? onColor : mute) }), style: 'padding: 0 8px;' });
+          b.connect('clicked', cb);
+          return b;
+        };
+        const playAzan = this.schema.get_boolean('praytime-play-and-notify');
         // «بی‌صدا امروز»: فقط صدای اذانِ امروز قطع می‌شود (اعلان متنی می‌ماند)؛ فردا خودکار برمی‌گردد
         const mutedToday = this.schema.get_int('praytime-mute-jd') === nowObj.julianDay;
-        const muteBtn = new St.Button({
-          child: new St.Label({
-            text: 'بی‌صدا امروز ' + (mutedToday ? '☑' : '☐'),
-            x_align: Clutter.ActorAlign.CENTER,
-            x_expand: true,
-            style: 'text-align: center; color: #' + (mutedToday ? 'b50' : '666')
-          })
-        });
-        muteBtn.connect('clicked', () => {
-          this.schema.set_int('praytime-mute-jd', mutedToday ? 0 : nowObj.julianDay);
-          this._update();
-        });
-        _prayBox_v.add(muteBtn);
-        // جهت قبله از مختصات انتخاب‌شده در تنظیمات
-        _prayBox_v.add(new St.Label({
-          text: Str.numbersFormat('قبله: ' + qiblaText(this.schema.get_double('praytime-lat'), this.schema.get_double('praytime-lng'))),
-          x_align: Clutter.ActorAlign.CENTER,
-          x_expand: true,
-          style: 'text-align: right; color: #888'
-        }));
+        const toggles = new St.BoxLayout({ x_align: Clutter.ActorAlign.CENTER, style: 'spacing: 6px;' });
+        toggles.add_child(toggle('بی‌صدا امروز', mutedToday, '#b50', () => { this.schema.set_int('praytime-mute-jd', mutedToday ? 0 : nowObj.julianDay); this._update(); }));
+        toggles.add_child(toggle('اذان‌گو', playAzan, '#05e', () => { this.schema.set_boolean('praytime-play-and-notify', !playAzan); this._update(); }));
+        _prayBox_v.add_child(toggles);
+        // سرتیتر: شهر و جهت قبله (از مختصات تنظیمات)
+        headRow = new St.BoxLayout({ x_align: Clutter.ActorAlign.CENTER, style: 'spacing: 10px;' });
+        headRow.add_child(new St.Label({ text: 'به اُفق ' + this.schema.get_string('praytime-city'), style: 'font-size: 11px; color: #b50' }));
+        headRow.add_child(new St.Label({ text: Str.numbersFormat('قبله: ' + qiblaText(this.schema.get_double('praytime-lat'), this.schema.get_double('praytime-lng'))), style: 'font-size: 11px; color: ' + mute }));
       }
 
-
-      let ehtiyatShow = this.schema.get_boolean('praytime-ehtiyat-show');
       // خط‌زمان خورشید به‌جای جدول: زمان اصلی = روش main؛ «احتیاط» (کمینه برای امساک/طلوع/غروب/نیمه‌شب، بیشینه برای بقیه) کنار آن
       const mainT = (tName) => _prayTimes[azanMethods[1]][tName];
       const ehtiyatT = (tName) => {
@@ -1032,6 +1003,7 @@ export class Calendar {
         now: nowObj.julianDay === this._selectedDateObj.julianDay ? nowToMinutes : null,
         light: this.themeID === '-thm1'
       }), 0); // بالای کنترل‌ها
+      _prayBox_v.insert_child_at_index(headRow, 0);
 
       _scrollBox.add_actor(_prayBox_v);
 

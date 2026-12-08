@@ -6,7 +6,7 @@ import { Str } from './otherFunctions.js';
 
 // خط‌زمان خورشید: کل شبانه‌روز روی یک موج؛ روز بالای افق (طلایی)، شب زیر افق (نیلی).
 // محور افقی = ۲۴ ساعت؛ در راست‌به‌چپ، نیمه‌شب سمت راست است.
-const W = 330, H = 118, PAD = 12, HORIZON = 50, PEAK = 38, DEPTH = 30, AXIS_Y = 100;
+const W = 330, H = 100, PAD = 12, HORIZON = 44, PEAK = 34, DEPTH = 26, AXIS_Y = 87;
 const GOLD = '#ffc247', NIGHT = '#7f93ff', GREEN = '#3ddc97';
 
 const rgb = (hex) => { const n = parseInt(hex.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };

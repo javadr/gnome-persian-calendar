@@ -18,10 +18,11 @@ import * as Events from './Events.js';
 import * as tahvil from './tahvil.js';
 import * as sound from './sound.js';
 import * as systemCalendar from './systemCalendar.js';
-import { parsePersonal, occursOn } from './events/personalEvents.js';
+import { patchDateMenuEvents, rtlShellMessages } from './shellEvents.js';
+import { parsePersonal, occursOn, daysUntil } from './events/personalEvents.js';
 const player = sound.player;
 
-let _mainLable, _indicator, _prayTimeIs, messageTray, _timers;
+let _unRtl, _unpatchDateMenu, _mainLable, _indicator, _prayTimeIs, messageTray, _timers;
 
 function _labelSchemaName(schema, events1 = null) {
   let dateObj = new Tarikh.TarikhObject();
@@ -387,6 +388,36 @@ const Indicator = GObject.registerClass(
 
     // یادآوری رویدادهای شخصی: ساعت‌دارها از `reminder-minutes` دقیقه قبل (یا @N خودِ رویداد) تا لحظه‌ی شروع،
     // بدون ساعت فقط اگر @N دارند (شروع = ۹ صبح)؛ هر رخداد فقط یک‌بار
+    // "N days to X": next holiday, Nowruz (within 45 days), pinned events (nearest 3) and any other personal event within 7 days.
+    // Posted once per day (first minute tick) and kept in the notification list.
+    checkUpcoming() {
+      const today = new Tarikh.TarikhObject();
+      if (this._upcomingJd === today.julianDay) return;
+      this._upcomingJd = today.julianDay;
+      const when = (n, title) => Str.numbersFormat(n === 0 ? 'امروز: ' + title : n === 1 ? 'فردا: ' + title : n + ' روز تا ' + title);
+      const lines = [this._calendar._nextHolidayText(today)];
+      const nowruz = daysUntil(parsePersonal('1/1 x'), today, 60);
+      if (nowruz !== null && nowruz > 0 && nowruz <= 45) lines.push(when(nowruz, 'نوروز'));
+      lines.push(...this._calendar._pinnedLines(today));
+      for (const p of this.schema.get_strv('personal-events').map(parsePersonal).filter((p) => p && !p.pin)) {
+        const n = daysUntil(p, today, 7);
+        if (n !== null) lines.push(when(n, p.title));
+      }
+      const out = [...new Set(lines.filter(Boolean))];
+      out.forEach((l) => notify('رویداد پیش‌رو', l)); // one entry per line; collapsed notifications show only one line
+    }
+
+    // یادآوری رویدادهای شخصی: ساعت‌دارها از `reminder-minutes` دقیقه قبل (یا @N خودِ رویداد) تا لحظه‌ی شروع،
+    // بدون ساعت فقط اگر @N دارند (شروع = ۹ صبح)؛ هر رخداد فقط یک‌بار
+    // «N روز تا X»: تعطیلیِ بعدی و رویدادهای 📌‌دار؛ روزی یک‌بار (اولین تیکِ روز) در فهرست اعلان‌ها
+    checkUpcoming() {
+      const today = new Tarikh.TarikhObject();
+      if (this._upcomingJd === today.julianDay) return;
+      this._upcomingJd = today.julianDay;
+      const lines = [this._calendar._nextHolidayText(today), ...this._calendar._pinnedLines(today)].filter(Boolean);
+      if (lines.length) notify('رویدادهای پیش‌رو', lines.join('\n'));
+    }
+
     checkReminders() {
       const defaultLead = this.schema.get_int('reminder-minutes');
       const now = new Date();
@@ -526,7 +557,6 @@ function notify(msg, details = '', icon = 'x-office-calendar') {
   let source = new MessageTray.Source('تقویم', icon);
   Main.messageTray.add(source);
   let notification = new MessageTray.Notification(source, msg, details);
-  notification.setTransient(true);
   source.showNotification(notification);// new method
 }
 
@@ -556,6 +586,8 @@ export default class ShamsiCalendarExtension extends Extension {
       position
     );
     _indicator.updateDate(_indicator.schema.get_boolean('startup-notification'), true);
+    _unpatchDateMenu = patchDateMenuEvents(_indicator.schema);
+    _unRtl = rtlShellMessages();
 
     // update indicator Loop
     _timers.push(GLib.timeout_add_seconds(
@@ -571,12 +603,14 @@ export default class ShamsiCalendarExtension extends Extension {
             _indicator.updateDate();
             _indicator.updateNextPrayer();
             _indicator.checkReminders();
+            _indicator.checkUpcoming();
             return GLib.SOURCE_CONTINUE;
           }
         ))
         _indicator.updateDate();
         _indicator.updateNextPrayer();
         _indicator.checkReminders();
+            _indicator.checkUpcoming();
         return GLib.SOURCE_REMOVE;
       }
     ));
@@ -595,6 +629,9 @@ export default class ShamsiCalendarExtension extends Extension {
     _indicator?.schema.disconnect(_indicator.schema_widget_position_signal);
     _indicator?.schema.disconnect(_indicator.schema_window_position_signal);
     systemCalendar.stop();
+    _unRtl?.(); _unRtl = null;
+    _unpatchDateMenu?.();
+    _unpatchDateMenu = null;
     _indicator?.destroy();
     // one-shot timers may already have fired; removing a dead id logs a critical
     for (const id of _timers) if (GLib.MainContext.default().find_source_by_id(id)) GLib.Source.remove(id);
