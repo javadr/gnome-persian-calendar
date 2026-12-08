@@ -22,25 +22,25 @@ Events.prototype = {
   _init: function () {
     this._eventsList = [];
     if (this.schema.get_boolean('show-islamic-events')) {
-      this._eventsList.push(new islamicEvents(Tarikh, this.todayObj));
+      this._eventsList.push(Object.assign(new islamicEvents(Tarikh, this.todayObj), { cat: 'islamic' }));
     }
     if (this.schema.get_boolean('show-persian-events')) {
-      this._eventsList.push(new persianEvents(Tarikh, this.todayObj));
+      this._eventsList.push(Object.assign(new persianEvents(Tarikh, this.todayObj), { cat: 'persian' }));
     }
     if (this.schema.get_boolean('show-gregorian-events')) {
-      this._eventsList.push(new gregorianEvents(Tarikh, this.todayObj));
+      this._eventsList.push(Object.assign(new gregorianEvents(Tarikh, this.todayObj), { cat: 'gregorian' }));
     }
     if (this.schema.get_boolean('show-old-events')) {
-      this._eventsList.push(new oldPersianEvents(Tarikh, this.todayObj));
+      this._eventsList.push(Object.assign(new oldPersianEvents(Tarikh, this.todayObj), { cat: 'old' }));
     }
     if (this.schema.get_boolean('show-germany-events')) {
-      this._eventsList.push(new germanEvents(Tarikh, this.todayObj));
+      this._eventsList.push(Object.assign(new germanEvents(Tarikh, this.todayObj), { cat: 'germany' }));
     }
     if (this.schema.get_boolean('show-us-events')) {
-      this._eventsList.push(new usEvents(Tarikh, this.todayObj));
+      this._eventsList.push(Object.assign(new usEvents(Tarikh, this.todayObj), { cat: 'us' }));
     }
     if (this.schema.get_boolean('show-canada-events')) {
-      this._eventsList.push(new canadianEvents(Tarikh, this.todayObj));
+      this._eventsList.push(Object.assign(new canadianEvents(Tarikh, this.todayObj), { cat: 'canada' }));
     }
     if (this.schema.get_boolean('show-fasting')) {
       this._eventsList.push(new fastingEvents(Tarikh, this.todayObj));
@@ -48,6 +48,7 @@ Events.prototype = {
     if (this.schema.get_boolean('show-system-events')) {
       this._eventsList.push(new systemEvents(Tarikh, this.todayObj, systemCalendar));
     }
+    this._disabled = new Set(this.schema.get_strv('disabled-events'));
     this._eventsList.push(new personalEvents(Tarikh, this.todayObj, this.schema.get_strv('personal-events')));
   },
 
@@ -63,7 +64,10 @@ Events.prototype = {
     let evArr = el.events[this.todayObj[el.type][1]][this.todayObj[el.type][2]];
     let sym = { persian: '▪', islamic: '◆', gregorian: '▫' };
     if (evArr) {
-      let events = evArr[0];
+      // Per-event opt-out (prefs table): keys are "<cat>|<month>|<day>|<text>"
+      const key = (e) => `${el.cat}|${this.todayObj[el.type][1]}|${this.todayObj[el.type][2]}|${e[0]}`;
+      const all = evArr[0];
+      const events = el.cat ? all.filter((e) => !this._disabled.has(key(e))) : all;
       for (let i in events) {
         let wTmp = events[i][0].split(' ');
         let event = '';
@@ -92,7 +96,7 @@ Events.prototype = {
         };
 
       }
-      this._isHoliday = (this._isHoliday || evArr[1]);
+      this._isHoliday = (this._isHoliday || (events.length === all.length ? evArr[1] : events.some((e) => e[1])));
     }
   }
 };

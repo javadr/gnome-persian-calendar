@@ -209,6 +209,11 @@
       <summary>Personal events</summary>
       <description>Entries like "M/D title" (every year), "Y/M/D title" (once), "*/D title" (monthly), "wN title" (weekly, 0=Saturday) or "+N@Y/M/D title" (every N days), Persian dates.</description>
     </key>
+    <key name="disabled-events" type="as">
+      <default>[]</default>
+      <summary>Disabled events</summary>
+      <description>Individual built-in events hidden by the user, as "category|month|day|text".</description>
+    </key>
     <key name="show-fasting" type="b">
       <default>false</default>
       <summary>Show fasting days</summary>

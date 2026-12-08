@@ -200,6 +200,11 @@
       <summary>Show next prayer time in the panel</summary>
       <description>Append the next prayer name and time to the panel label.</description>
     </key>
+    <key name="disabled-events" type="as">
+      <default>[]</default>
+      <summary>Disabled events</summary>
+      <description>Individual built-in events hidden by the user, as "category|month|day|text".</description>
+    </key>
     <key name="show-fasting" type="b">
       <default>false</default>
       <summary>Show fasting days</summary>

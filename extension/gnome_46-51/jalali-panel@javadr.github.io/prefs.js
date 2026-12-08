@@ -963,6 +963,8 @@ class App {
     const months = Tarikh.mName[src[2]];
     const list = new Gtk.ListBox({ selection_mode: Gtk.SelectionMode.NONE, css_classes: ['boxed-list'], margin_top: 12, margin_bottom: 12, margin_start: 12, margin_end: 12 });
     let count = 0;
+    // Disabled events are stored as "<cat>|<month>|<day>|<text>" (see Events.js)
+    const disabled = new Set(this.schema.get_strv('disabled-events'));
     events.forEach((days, m) => days.forEach((day, d) => (day?.[0] ?? []).forEach(([text, holiday]) => {
       // «عنوان — توضیح»: بخش دوم در ستون توضیح می‌آید
       const [title, ...rest] = text.split(' — ');
@@ -973,6 +975,14 @@ class App {
       if (rest.length) col.append(new Gtk.Label({ label: rest.join(' — '), wrap: true, xalign: 0, css_classes: ['dim-label', 'caption'] }));
       row.append(col);
       if (holiday) row.append(new Gtk.Label({ label: 'تعطیل', valign: Gtk.Align.START, css_classes: ['error', 'caption'] }));
+      const key = `${cat}|${m}|${d}|${text}`;
+      const sw = new Gtk.Switch({ active: !disabled.has(key), valign: Gtk.Align.CENTER, tooltip_text: 'نمایش این مناسبت' });
+      sw.update_property([Gtk.AccessibleProperty.LABEL], [`نمایش: ${title}`]);
+      sw.connect('notify::active', () => {
+        if (sw.active) disabled.delete(key); else disabled.add(key);
+        this.schema.set_strv('disabled-events', [...disabled]);
+      });
+      row.append(sw);
       list.append(row);
       count++;
     })));
