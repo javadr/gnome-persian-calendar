@@ -374,7 +374,7 @@ const Indicator = GObject.registerClass(
             suffix = '  ·  ' + Str.numbersFormat((next[0] === 'maghrib' ? 'افطار ' : 'اِمساک ') + times[next[0]] + ' (' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') + ' مانده)');
           } else if (next) suffix = '  ·  ' + Str.numbersFormat(PT.persianMap[next[0]] + ' ' + times[next[0]]);
         } catch (e) {
-          console.error('shamsi-calendar next prayer: ' + e);
+          console.error('jalali-panel-calendar next prayer: ' + e);
         }
       }
       // ★N: تعداد رویدادهای شخصی و تقویم سیستمِ امروز
@@ -560,7 +560,7 @@ function notify(msg, details = '', icon = 'x-office-calendar') {
   source.showNotification(notification);// new method
 }
 
-export default class ShamsiCalendarExtension extends Extension {
+export default class JalaliPanelExtension extends Extension {
 
   enable() {
     _timers = [];

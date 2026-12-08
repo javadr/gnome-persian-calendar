@@ -14,7 +14,7 @@ import { parseIcs } from './events/icsImport.js';
 import * as Cities from './cities.js';
 import * as sound from './sound.js';
 
-export default class ShamsiCalendarPreferences extends ExtensionPreferences {
+export default class JalaliPanelPreferences extends ExtensionPreferences {
   fillPreferencesWindow(window) {
     // The UI is Persian: lay everything out right-to-left whatever the system locale is.
     Gtk.Widget.set_default_direction(Gtk.TextDirection.RTL);
@@ -778,6 +778,16 @@ class App {
     this._buttonRow(azanGroup, 'آزمایش صداها', 'فقط برای شنیدن است و در تنظیمات ذخیره نمی‌شود', playSounds);
 
     // ───────── Reset ─────────
+    g = this._group(page.reset, 'انتقال تنظیمات', 'همه‌ی تنظیمات (شامل رویدادهای شخصی و مناسبت‌های غیرفعال) را در یک فایل JSON ذخیره کنید تا روی سیستم دیگر بازیابی شود.');
+    const saveAllBtn = new Gtk.Button({ label: 'ذخیره', valign: Gtk.Align.CENTER });
+    saveAllBtn.connect('clicked', () => this._exportSettings(window));
+    const loadAllBtn = new Gtk.Button({ label: 'بازیابی', valign: Gtk.Align.CENTER });
+    loadAllBtn.connect('clicked', () => this._importSettings(window));
+    const allRow = new Adw.ActionRow({ title: 'پشتیبان همه‌ی تنظیمات', subtitle: 'بازیابی، تنظیمات فعلی را جایگزین می‌کند' });
+    allRow.add_suffix(saveAllBtn);
+    allRow.add_suffix(loadAllBtn);
+    g.add(allRow);
+
     g = this._group(page.reset, 'بازنشانی', 'تنظیمات به حالت پیشفرض اوّلیه باز می‌گردند.');
     [
       ['bar', 'ابزارک نوار'],
@@ -796,7 +806,7 @@ class App {
     // ───────── About ─────────
     const header = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 6, halign: Gtk.Align.CENTER, margin_top: 12, margin_bottom: 6 });
     header.append(new Gtk.Image({ gicon: lucide('calendar-days', '#3584e4'), pixel_size: 72 }));
-    header.append(new Gtk.Label({ label: meta.name ?? 'Shamsi Calendar', css_classes: ['title-1'] }));
+    header.append(new Gtk.Label({ label: meta.name ?? 'Jalali Panel Calendar', css_classes: ['title-1'] }));
     header.append(new Gtk.Label({ label: 'نسخه‌ی ' + Str.numbersFormat(meta.version ?? '?'), css_classes: ['dim-label'] }));
     header.append(new Gtk.Label({
       label: 'تقویم هجری شمسی، قمری و میلادی با مناسبت‌ها، رویدادهای شخصی و اوقات شرعی برای میزکار گنوم',
@@ -826,12 +836,68 @@ class App {
     });
   }
 
+  // Machine-local state that must not travel between systems
+  static LOCAL_KEYS = ['schema-version', 'hint-shown', 'praytime-mute-jd'];
+
+  _exportSettings(window) {
+    const chooser = new Gtk.FileChooserNative({
+      title: 'ذخیره‌ی همه‌ی تنظیمات', transient_for: window, modal: true,
+      action: Gtk.FileChooserAction.SAVE
+    });
+    chooser.set_current_name('jalali-panel-calendar-settings.json');
+    chooser.connect('response', (native, response) => {
+      if (response !== Gtk.ResponseType.ACCEPT) return;
+      const settings = {};
+      for (const key of this.schema.settings_schema.list_keys()) {
+        if (!App.LOCAL_KEYS.includes(key)) settings[key] = this.schema.get_value(key).print(true);
+      }
+      const json = JSON.stringify({ app: 'jalali-panel-calendar', settings }, null, 2);
+      native.get_file().replace_contents(json, null, false, Gio.FileCreateFlags.REPLACE_DESTINATION, null);
+      window.add_toast(new Adw.Toast({ title: 'تنظیمات ذخیره شد' }));
+    });
+    this.el['export-all-chooser'] = chooser; // keep a reference alive
+    chooser.show();
+  }
+
+  // Unknown keys and values of the wrong type are skipped, so files from other versions load safely
+  _importSettings(window) {
+    const chooser = new Gtk.FileChooserNative({
+      title: 'بازیابی همه‌ی تنظیمات', transient_for: window, modal: true,
+      action: Gtk.FileChooserAction.OPEN
+    });
+    chooser.connect('response', (native, response) => {
+      if (response !== Gtk.ResponseType.ACCEPT) return;
+      let applied = 0;
+      try {
+        const [, bytes] = native.get_file().load_contents(null);
+        const data = JSON.parse(new TextDecoder().decode(bytes));
+        if (!['jalali-panel-calendar', 'shamsi-calendar'].includes(data.app) || typeof data.settings !== 'object') throw new Error('not a settings file');
+        const sch = this.schema.settings_schema;
+        for (const [key, text] of Object.entries(data.settings)) {
+          if (App.LOCAL_KEYS.includes(key) || !sch.has_key(key)) continue;
+          try {
+            const type = sch.get_key(key).get_value_type();
+            const value = GLib.Variant.parse(type, String(text), null, null);
+            if (sch.get_key(key).range_check(value) && this.schema.set_value(key, value)) applied++;
+          } catch (e) { /* skip invalid entry */ }
+        }
+      } catch (e) {
+        console.error('jalali-panel-calendar settings import failed: ' + e);
+        window.add_toast(new Adw.Toast({ title: 'فایل تنظیمات معتبر نیست' }));
+        return;
+      }
+      window.add_toast(new Adw.Toast({ title: applied + ' تنظیم بازیابی شد' }));
+    });
+    this.el['import-all-chooser'] = chooser; // keep a reference alive
+    chooser.show();
+  }
+
   _backupPersonal(window) {
     const chooser = new Gtk.FileChooserNative({
       title: 'ذخیره‌ی پشتیبان رویدادهای شخصی', transient_for: window, modal: true,
       action: Gtk.FileChooserAction.SAVE
     });
-    chooser.set_current_name('shamsi-calendar-personal-events.json');
+    chooser.set_current_name('jalali-panel-calendar-personal-events.json');
     chooser.connect('response', (native, response) => {
       if (response !== Gtk.ResponseType.ACCEPT) return;
       const json = JSON.stringify({ personalEvents: this.schema.get_strv('personal-events') }, null, 2);
@@ -862,7 +928,7 @@ class App {
         }
         this.schema.set_strv('personal-events', list);
       } catch (e) {
-        console.error('shamsi-calendar restore failed: ' + e);
+        console.error('jalali-panel-calendar restore failed: ' + e);
         window.add_toast(new Adw.Toast({ title: 'فایل پشتیبان معتبر نیست' }));
         return;
       }
@@ -890,7 +956,7 @@ class App {
         }
         this.schema.set_strv('personal-events', list);
       } catch (e) {
-        console.error('shamsi-calendar ics import failed: ' + e);
+        console.error('jalali-panel-calendar ics import failed: ' + e);
         window.add_toast(new Adw.Toast({ title: 'فایل ICS معتبر نیست' }));
         return;
       }
@@ -905,12 +971,12 @@ class App {
       title: 'ذخیره‌ی مناسبت‌ها', transient_for: window, modal: true,
       action: Gtk.FileChooserAction.SAVE
     });
-    chooser.set_current_name('shamsi-calendar.ics');
+    chooser.set_current_name('jalali-panel-calendar.ics');
     chooser.connect('response', (native, response) => {
       if (response !== Gtk.ResponseType.ACCEPT) return;
       const y0 = new Tarikh.TarikhObject().persianYear;
       const pad = (n) => String(n).padStart(2, '0');
-      const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//shamsi-calendar//FA', 'CALSCALE:GREGORIAN'];
+      const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//jalali-panel-calendar//FA', 'CALSCALE:GREGORIAN'];
       for (let jd = Tarikh.persian_to_julianDay(y0, 1, 1); jd < Tarikh.persian_to_julianDay(y0 + 2, 1, 1); jd++) {
         const day = new Tarikh.TarikhObject();
         day.julianDay = jd;
@@ -918,7 +984,7 @@ class App {
         next.julianDay = jd + 1;
         const ymd = (o) => '' + o.gregorianYear + pad(o.gregorianMonth) + pad(o.gregorianDay);
         new Events.Events(day, this.schema).getEvents()[0].forEach((ev, i) => {
-          lines.push('BEGIN:VEVENT', 'UID:' + ymd(day) + '-' + i + '@shamsi-calendar',
+          lines.push('BEGIN:VEVENT', 'UID:' + ymd(day) + '-' + i + '@jalali-panel-calendar',
             'DTSTAMP:' + ymd(new Tarikh.TarikhObject()) + 'T000000Z',
             'DTSTART;VALUE=DATE:' + ymd(day), 'DTEND;VALUE=DATE:' + ymd(next),
             'SUMMARY:' + ev.event.replace(/\s+/g, ' ').trim().replace(/([,;\\])/g, '\\$1'),

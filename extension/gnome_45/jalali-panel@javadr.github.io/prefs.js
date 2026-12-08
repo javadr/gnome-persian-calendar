@@ -12,7 +12,7 @@ import * as Cities from './cities.js';
 import * as sound from './sound.js';
 const player = sound.player;
 
-export default class ShamsiCalendarPreferences extends ExtensionPreferences {
+export default class JalaliPanelPreferences extends ExtensionPreferences {
   fillPreferencesWindow(window) {
     window.set_default_size(680, 570);
     new App(window, this.getSettings(), this.path);

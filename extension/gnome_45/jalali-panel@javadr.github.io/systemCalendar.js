@@ -23,7 +23,7 @@ function request() {
   if (!proxy || !range) return;
   proxy.call('SetTimeRange', new GLib.Variant('(xxb)', [range[0], range[1], false]),
     Gio.DBusCallFlags.NONE, -1, null, (p, res) => {
-      try { p.call_finish(res); } catch (e) { console.error('shamsi-calendar SetTimeRange: ' + e); }
+      try { p.call_finish(res); } catch (e) { console.error('jalali-panel-calendar SetTimeRange: ' + e); }
     });
 }
 
@@ -35,7 +35,7 @@ export function start(callback) {
       try {
         proxy = Gio.DBusProxy.new_for_bus_finish(res);
       } catch (e) {
-        console.error('shamsi-calendar system calendar unavailable: ' + e);
+        console.error('jalali-panel-calendar system calendar unavailable: ' + e);
         return;
       }
       signalId = proxy.connect('g-signal', (p, sender, signal, params) => {
@@ -47,7 +47,7 @@ export function start(callback) {
           } else return;
           schedule();
         } catch (e) {
-          console.error('shamsi-calendar system calendar signal: ' + e);
+          console.error('jalali-panel-calendar system calendar signal: ' + e);
         }
       });
       request();
