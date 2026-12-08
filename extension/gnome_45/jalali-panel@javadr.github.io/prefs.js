@@ -1320,7 +1320,7 @@ class App extends Adw.PreferencesPage {
     this.vbox6.append(resetBtn);
 
     this.vbox7.append(new Gtk.Label({
-      label: 'این افزونه فورکی از پروژه‌ی «تقویم شمسی گنوم» است و با همان مجوز GPL-3.0 منتشر می‌شود.\n\nنگه‌دارنده‌ی این فورک: Javad Razavian\nسازنده‌ی پروژه‌ی اصلی: SCR-IR (jdf.scr.ir)\n\nکد منبع و دریافت (این فورک):\n<a href="https://github.com/javadr/jalali-panel-calendar">https://github.com/javadr/jalali-panel-calendar</a>\n\nگزارش مشکل یا پیشنهاد:\n<a href="https://github.com/javadr/jalali-panel-calendar/issues">https://github.com/javadr/jalali-panel-calendar/issues</a>\n\nپروژه‌ی اصلی (SCR-IR):\n<a href="https://github.com/SCR-IR/gnome-shamsi-calendar">https://github.com/SCR-IR/gnome-shamsi-calendar</a>',
+      label: 'کد منبع و دریافت (این فورک):\n<a href="https://github.com/javadr/jalali-panel-calendar">https://github.com/javadr/jalali-panel-calendar</a>\n\nگزارش مشکل یا پیشنهاد:\n<a href="https://github.com/javadr/jalali-panel-calendar/issues">https://github.com/javadr/jalali-panel-calendar/issues</a>',
       use_markup: true
     }));
   }

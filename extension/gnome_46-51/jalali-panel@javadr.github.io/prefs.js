@@ -814,17 +814,10 @@ class App {
       g.add(row);
     });
 
-    g = this._group(page.about, 'سازندگان', 'این افزونه فورکی از پروژه‌ی «تقویم شمسی گنوم» است و با همان مجوز GPL-3.0 منتشر می‌شود.');
-    [
-      ['نگه‌دارنده‌ی این فورک', 'Javad Razavian'],
-      ['سازنده‌ی پروژه‌ی اصلی', 'SCR-IR (jdf.scr.ir)'],
-    ].forEach(([title, value]) => g.add(new Adw.ActionRow({ title, subtitle: value, subtitle_selectable: true })));
-
     g = this._group(page.about, 'پیوندها');
     [
       ['کد منبع و دریافت (این فورک)', 'https://github.com/javadr/jalali-panel-calendar'],
       ['گزارش مشکل یا پیشنهاد', 'https://github.com/javadr/jalali-panel-calendar/issues'],
-      ['پروژه‌ی اصلی (SCR-IR)', 'https://github.com/SCR-IR/gnome-shamsi-calendar'],
     ].forEach(([title, url]) => {
       const row = new Adw.ActionRow({ title, subtitle: url, use_markup: false, activatable: true });
       row.add_suffix(new Gtk.Image({ gicon: lucide('external-link', '#888888') }));
