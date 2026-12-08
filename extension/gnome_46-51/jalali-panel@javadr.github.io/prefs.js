@@ -30,7 +30,7 @@ const PAGE_KEYS = {
   window: ['window-position', 'dark-theme-id', 'light-theme-id', 'default-tab', 'bottom-bar-text',
     'persian-display-format', 'persian-display', 'islamic-display-format', 'islamic-display',
     'gregorian-display-format', 'gregorian-display'],
-  events: ['show-persian-events', 'show-islamic-events', 'show-gregorian-events', 'show-old-events', 'show-fasting', 'show-system-events', 'reminder-minutes', 'personal-color', 'system-color'],
+  events: ['show-persian-events', 'show-islamic-events', 'show-gregorian-events', 'show-old-events', 'show-germany-events', 'show-us-events', 'show-canada-events', 'show-fasting', 'show-system-events', 'reminder-minutes', 'personal-color', 'system-color'],
   week: ['week-start', 'none-work-0', 'none-work-1', 'none-work-2', 'none-work-3', 'none-work-4', 'none-work-5', 'none-work-6',
     'reverse-direction', 'rotaton-to-vertical', 'show-week-number'],
   pray: ['praytime-calc-method-main', 'praytime-calc-method-ehtiyat', 'praytime-ehtiyat-show', 'praytime-lat', 'praytime-lng',
@@ -123,6 +123,9 @@ class App {
     this._switch(g, 'show-islamic-events', 'هجری قمری', 'مناسبت‌های رسمی کشور').add_suffix(this._infoBtn('islamic'));
     this._switch(g, 'show-gregorian-events', 'میلادی (جهانی)', 'مناسبت‌های رسمی کشور').add_suffix(this._infoBtn('gregorian'));
     this._switch(g, 'show-old-events', 'ایران باستان', 'مناسبت‌های غیر رسمی').add_suffix(this._infoBtn('old'));
+    this._switch(g, 'show-germany-events', 'آلمان (DE)', 'تعطیلات سراسری و ایالتی، ایام کلیسایی و کارناوال').add_suffix(this._infoBtn('germany'));
+    this._switch(g, 'show-us-events', 'ایالات متحده (US)', 'تعطیلات فدرال، آیین‌ها و ساعت تابستانی').add_suffix(this._infoBtn('us'));
+    this._switch(g, 'show-canada-events', 'کانادا (CA)', 'تعطیلات فدرال و استانی و آیین‌های ملی').add_suffix(this._infoBtn('canada'));
     this._switch(g, 'show-fasting', 'روزه (☽)', 'روزهای ماه رمضان، ایام‌البیض (۱۳ تا ۱۵ هر ماه قمری) و دوشنبه/پنج‌شنبه‌ی مستحب');
     this._switch(g, 'show-system-events', 'تقویم سیستم (◈)', 'رویدادهای GNOME Calendar / Evolution و حساب‌های آنلاین، فقط‌خواندنی');
 
@@ -958,6 +961,9 @@ class App {
       islamic: ['./events/islamicEvents.js', 'مناسبت‌های هجری قمری', 'ghamari'],
       gregorian: ['./events/gregorianEvents.js', 'مناسبت‌های میلادی (جهانی)', 'miladi'],
       old: ['./events/oldPersianEvents.js', 'مناسبت‌های ایران باستان', 'shamsi'],
+      germany: ['./events/germanEvents.js', 'مناسبت‌های آلمان', 'miladi'],
+      us: ['./events/usEvents.js', 'مناسبت‌های ایالات متحده', 'miladi'],
+      canada: ['./events/canadianEvents.js', 'مناسبت‌های کانادا', 'miladi'],
     }[cat];
     const { default: List } = await import(src[0]);
     const events = new List(Tarikh, new Tarikh.TarikhObject()).events;

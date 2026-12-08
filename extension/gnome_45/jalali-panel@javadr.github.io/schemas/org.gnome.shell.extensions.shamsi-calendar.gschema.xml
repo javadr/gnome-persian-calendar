@@ -210,6 +210,21 @@
       <summary>Display old Persian events</summary>
       <description>Display old Persian events.</description>
     </key>
+    <key name="show-germany-events" type="b">
+      <default>false</default>
+      <summary>Display Germany events</summary>
+      <description>Display Germany public holidays and observances.</description>
+    </key>
+    <key name="show-us-events" type="b">
+      <default>false</default>
+      <summary>Display United States events</summary>
+      <description>Display United States public holidays and observances.</description>
+    </key>
+    <key name="show-canada-events" type="b">
+      <default>false</default>
+      <summary>Display Canada events</summary>
+      <description>Display Canada public holidays and observances.</description>
+    </key>
     <!-- calendar table -->
     <key name="reverse-direction" type="b">
       <default>false</default>

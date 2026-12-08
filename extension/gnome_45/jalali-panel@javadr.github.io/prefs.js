@@ -404,6 +404,18 @@ class App extends Adw.PreferencesPage {
     this.vbox3.append(this.el['show-old-events']);
     this.schema.bind('show-old-events', this.el['show-old-events'], 'active', Gio.SettingsBindFlags.DEFAULT);
 
+    this.el['show-germany-events'] = new Gtk.CheckButton({ label: 'مناسبت‌های آلمان (DE)' });
+    this.vbox3.append(this.el['show-germany-events']);
+    this.schema.bind('show-germany-events', this.el['show-germany-events'], 'active', Gio.SettingsBindFlags.DEFAULT);
+
+    this.el['show-us-events'] = new Gtk.CheckButton({ label: 'مناسبت‌های ایالات متحده (US)' });
+    this.vbox3.append(this.el['show-us-events']);
+    this.schema.bind('show-us-events', this.el['show-us-events'], 'active', Gio.SettingsBindFlags.DEFAULT);
+
+    this.el['show-canada-events'] = new Gtk.CheckButton({ label: 'مناسبت‌های کانادا (CA)' });
+    this.vbox3.append(this.el['show-canada-events']);
+    this.schema.bind('show-canada-events', this.el['show-canada-events'], 'active', Gio.SettingsBindFlags.DEFAULT);
+
     this.vbox3.append(new Gtk.Label({ label: '\n\n\n' }));
 
 
@@ -1365,7 +1377,10 @@ class App extends Adw.PreferencesPage {
         'show-persian-events': 'CheckButton',
         'show-islamic-events': 'CheckButton',
         'show-gregorian-events': 'CheckButton',
-        'show-old-events': 'CheckButton'
+        'show-old-events': 'CheckButton',
+        'show-germany-events': 'CheckButton',
+        'show-us-events': 'CheckButton',
+        'show-canada-events': 'CheckButton'
       },
       vbox4: {
         'week-start': 'ComboBoxText',

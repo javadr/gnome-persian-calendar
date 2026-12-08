@@ -11,6 +11,9 @@ import * as systemCalendar from './systemCalendar.js';
 import { qiblaText } from './qibla.js';
 import { REPEATS, daysUntil, normalizeInput, parsePersonal, personalDate, repeatKey, repeatLabel, setPin } from './events/personalEvents.js';
 import * as sound from './sound.js';
+
+// جهتِ متن: نماد (US/DE/CA) و عبارت‌های لاتین داخل پرانتز در متن راست‌به‌چپ جابه‌جا نشوند
+const evText = (o) => '\u200F' + (/^[A-Z]{2}$/.test(o.symbol) ? '● ' : '') + o.symbol + '\u200F ' + o.event.replace(/\([A-Za-z][^)]*\)/g, '\u2066$&\u2069');
 const player = sound.player;
 
 export class Calendar {
@@ -593,13 +596,16 @@ export class Calendar {
     for (const text of this._pinnedLines(nowObj)) {
       const [pl, pt, pw, ph] = this._extraLine(row, pinIdx++);
       const pinLabel = new St.Label({
-        text: '📌 ' + text,
+        text,
         x_expand: true,
         x_align: Clutter.ActorAlign.FILL,
-        style: 'font-size: 0.9em; padding-top: 0.2em; text-align: right; color: ' + this.schema.get_string('personal-color')
+        style: 'font-size: 0.9em; text-align: right; color: ' + this.schema.get_string('personal-color')
       });
       pinLabel.clutter_text.ellipsize = Pango.EllipsizeMode.END;
-      this.actorRight.layout_manager.attach(pinLabel, pl, pt, pw, ph);
+      const pinBox = new St.BoxLayout({ x_expand: true, style: 'padding-top: 0.2em; spacing: 5px;' });
+      pinBox.add_child(pinLabel);
+      pinBox.add_child(new St.Icon({ gicon: lucide('pin', this.schema.get_string('personal-color')), icon_size: 13, y_align: Clutter.ActorAlign.CENTER }));
+      this.actorRight.layout_manager.attach(pinBox, pl, pt, pw, ph);
     }
 
     if (afterSelectedDateEvents === undefined) {// Example: 1404/12/29
@@ -761,9 +767,15 @@ export class Calendar {
       prayTimes: "اوقات شرعی",
       events: ((eventsTabColorClass !== '') ? '* ' : '') + "مناسبت‌ها"
     };
+    const tabIcons = { dateConvert: 'arrow-left-right', prayTimes: 'moon', events: 'calendar-days' };
+    const tabIconColor = this.themeID === '-thm1' ? '#2c2c2c' : '#eeeeee';
     for (let i in tabs) {
+      const tabIcon = new St.Icon({ gicon: lucide(tabIcons[i], tabIconColor), icon_size: 14, y_align: Clutter.ActorAlign.CENTER });
+      const tabBox = new St.BoxLayout({ style: 'spacing: 5px;' });
+      tabBox.add_child(new St.Label({ text: tabs[i], y_align: Clutter.ActorAlign.CENTER }));
+      tabBox.add_child(tabIcon);
       let tabBtn = new St.Button({
-        label: tabs[i],
+        child: tabBox,
         style_class: 'shcalendar-tab shcalendar-tab' + this.themeID +
           ((this._selectedTab === i) ? ' shcalendar-selected-tab shcalendar-selected-tab' + this.themeID : '') +
           ((i === 'events') ? eventsTabColorClass : '')//
@@ -796,7 +808,7 @@ export class Calendar {
 
 
 
-      let _eventsBox = new St.BoxLayout({ vertical: true, style_class: 'shcalendar-events-layout' });
+      let _eventsBox = new St.BoxLayout({ vertical: true, x_expand: true, style_class: 'shcalendar-events-layout' });
       _scrollBox.add_actor(_eventsBox);
 
       if (
@@ -817,8 +829,8 @@ export class Calendar {
         for (let evObj of afterSelectedDateEvents[0]) {
           if (evObj.shadi === 0) continue;
           let evLabel = new St.Label({
-            text: Str.numbersFormat(evObj.symbol + ' ' + evObj.event),
-            x_align: Clutter.ActorAlign.CENTER,
+            text: Str.numbersFormat(evText(evObj)),
+            x_align: Clutter.ActorAlign.FILL,
             x_expand: true,
             style_class: 'shcalendar-event-label ' + ((evObj.holiday) ? 'shcalendar-event-label-nonwork' + this.themeID : 'shcalendar-event-label-work' + this.themeID)
           });
@@ -842,8 +854,8 @@ export class Calendar {
       let startEdit = null; // پر می‌شود وقتی ورودی افزودن ساخته شد
       for (let evObj of selectedDateEvents[0]) {
         let evLabel = new St.Label({
-          text: Str.numbersFormat(evObj.symbol + ' ' + evObj.event),
-          x_align: Clutter.ActorAlign.CENTER,
+          text: Str.numbersFormat(evText(evObj)),
+          x_align: Clutter.ActorAlign.FILL,
           x_expand: true,
           style_class: 'shcalendar-event-label ' + ((evObj.holiday) ? 'shcalendar-event-label-nonwork' + this.themeID : 'shcalendar-event-label-work' + this.themeID)
         });
@@ -855,7 +867,7 @@ export class Calendar {
         // رویداد شخصی: ✎ ویرایش (متن به ورودی پایین می‌رود) و ✕ حذف
         const raw = evObj.raw;
         const row = new St.BoxLayout({ x_expand: true });
-        const iconColor = this.cssThemeID === '-thm1' ? '#2c2c2c' : '#eeeeee';
+        const iconColor = this.themeID === '-thm1' ? '#2c2c2c' : '#eeeeee';
         const mini = (name, cb) => {
           const ic = new St.Icon({ gicon: lucide(name, iconColor) });
           ic.set_icon_size(14);
@@ -876,19 +888,21 @@ export class Calendar {
 
 
       // افزودن سریع رویداد شخصی برای روز انتخاب‌شده
-      const addRow = new St.BoxLayout({ style: 'margin-top: 6px;' });
-      const addEntry = new St.Entry({ hint_text: 'افزودن رویداد…', x_expand: true, style_class: 'shcalendar-font' });
+      const addRow = new St.BoxLayout({ x_expand: true });
+      const addEntry = new St.Entry({ hint_text: 'افزودن رویداد…', x_expand: true, style_class: 'shcalendar-font', style: 'border-radius: 0 0 0 1.4em;' });
       const yearlyBtn = new St.Button({
         label: Str.numbersFormat(repeatLabel(this._pevRepeat)),
         style_class: 'shcalendar-tab shcalendar-tab' + this.themeID
       });
+      const pinIcon = () => lucide('pin', this._pevPin ? this.schema.get_string('personal-color') : (this.themeID === '-thm1' ? '#2c2c2c' : '#eeeeee'));
       const pinBtn = new St.Button({
-        label: this._pevPin ? '📌✓' : '📌',
+        child: new St.Icon({ gicon: pinIcon(), icon_size: 14 }),
+        style: 'border-radius: 0 0 1.4em 0;',
         style_class: 'shcalendar-tab shcalendar-tab' + this.themeID
       });
       pinBtn.connect('clicked', () => {
         this._pevPin = !this._pevPin;
-        pinBtn.label = this._pevPin ? '📌✓' : '📌';
+        pinBtn.child.gicon = pinIcon();
       });
       yearlyBtn.connect('clicked', () => {
         // چرخه‌ی نوع تکرار: هر سال ← فقط این روز ← هر ماه ← هر هفته ← هر ۱۴ روز ← هر ۳۰ روز
@@ -915,7 +929,7 @@ export class Calendar {
         addEntry.text = setPin(raw.slice(raw.indexOf(' ') + 1), false);
         const p = parsePersonal(raw);
         this._pevPin = !!p?.pin;
-        pinBtn.label = this._pevPin ? '📌✓' : '📌';
+        pinBtn.child.gicon = pinIcon();
         if (p) {
           this._pevRepeat = repeatKey(p);
           if (!REPEATS.includes(this._pevRepeat)) REPEATS.push(this._pevRepeat); // هر N روزِ سفارشی
@@ -927,7 +941,8 @@ export class Calendar {
       addRow.add_child(addEntry);
       addRow.add_child(yearlyBtn);
       addRow.add_child(pinBtn);
-      _eventsBox.add_child(addRow);
+      addRow.y_align = Clutter.ActorAlign.END;
+      this.actorLeft.layout_manager.attach(addRow, 0, ++evTopPosition, 1, 1); // چسبیده به لبه‌ی پایین
 
 
     } else if (this._selectedTab === 'prayTimes') {
