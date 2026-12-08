@@ -8,6 +8,7 @@ import PrayTimes from './PrayTimes.js';
 import * as Tarikh from './Tarikh.js';
 import * as Events from './Events.js';
 import * as systemCalendar from './systemCalendar.js';
+import { buildSunTimeline } from './sunTimeline.js';
 import { qiblaText } from './qibla.js';
 import { REPEATS, daysUntil, normalizeInput, parsePersonal, personalDate, repeatKey, repeatLabel, setPin } from './events/personalEvents.js';
 import * as sound from './sound.js';
@@ -1010,81 +1011,27 @@ export class Calendar {
 
 
       let ehtiyatShow = this.schema.get_boolean('praytime-ehtiyat-show');
-      if (ehtiyatShow) _prayColumnBox.add(new St.Label({
-        text: 'احتیاط',
-        style_class: 'shcalendar-praytimes-time shcalendar-txt-grey' + this.themeID + ' shcalendar-underline',
-        x_expand: false,
-      }));
-      _prayColumnBox.add(new St.Label({
-        text: 'زمان',
-        style_class: 'shcalendar-praytimes-time shcalendar-txt-grey' + this.themeID + ' shcalendar-underline',
-        x_expand: false,
-        style: 'text-align: center'
-      }));
-      _prayColumnBox.add(new St.Label({
-        text: 'اوقات شرعی',
-        style_class: 'shcalendar-praytimes-tname shcalendar-txt-grey' + this.themeID + ' shcalendar-underline',
-        x_expand: false,
-      }));
-      _prayBox_v.add(_prayColumnBox);
-
-      _prayColumnBox = new St.BoxLayout({ x_expand: false });
+      // خط‌زمان خورشید به‌جای جدول: زمان اصلی = روش main؛ «احتیاط» (کمینه برای امساک/طلوع/غروب/نیمه‌شب، بیشینه برای بقیه) کنار آن
+      const mainT = (tName) => _prayTimes[azanMethods[1]][tName];
+      const ehtiyatT = (tName) => {
+        const mins = azanMethods.map((m) => Str.timeStrToMinutes(_prayTimes[m][tName]));
+        const m = ['imsak', 'sunrise', 'sunset', 'midnight'].includes(tName) ? Math.min(...mins) : Math.max(...mins);
+        return _prayTimes[azanMethods[mins.indexOf(m)]][tName];
+      };
+      const sunItems = [];
       for (let tName in _prayTimes[azanMethods[0]]) {
-        // Schema Times Setting value="ShowTime,TextNotify,PlaySound,CalcMethod,SoundId"
         const settings = getPrayTimeSetting(tName, this.schema);
-        if (
-          settings.ShowTime === 'never' ||
-          (settings.ShowTime === 'ramazan' && this._selectedDateObj.islamicMonth !== 9)
-        ) continue;
-        // settings.SoundUri = this.schema.get_string('praytime-' + tName + '-sound-uri');
-
-        let oghat = { method: [], timeStr: [], minutes: [] };
-        for (let i in azanMethods) {
-          oghat.method[i] = parseInt(i);
-          oghat.timeStr[i] = _prayTimes[azanMethods[i]][tName];
-          oghat.minutes[i] = Str.timeStrToMinutes(oghat.timeStr[i]);
-        }
-
-        let ehtiyat = (
-          tName === 'imsak' ||
-          tName === 'sunrise' ||
-          tName === 'sunset' ||
-          tName === 'midnight'
-        ) ? Math.min(...oghat.minutes) : Math.max(...oghat.minutes);
-
-        for (let i in oghat.method) {
-          if (i == 0 && !ehtiyatShow) continue;
-          _prayColumnBox.add(new St.Label({
-            text: Str.numbersFormat((oghat.method[i] === 1 || (oghat.minutes[i] === ehtiyat && oghat.minutes[0] !== oghat.minutes[1])) ? oghat.timeStr[i] : ''),
-            style_class: 'shcalendar-praytimes-time ' +
-              ((oghat.minutes[i] === ehtiyat) ? 'shcalendar-txt-green' + this.themeID : 'shcalendar-txt-grey' + this.themeID),
-            x_expand: false,
-          }));
-        }
-
-        let prayTimeStyle = 'shcalendar-txt-color' + this.themeID, prayTimeSymbol = ' ';
-        if (nowObj.julianDay === this._selectedDateObj.julianDay) {
-          if (nowToMinutes >= ehtiyat) {
-            prayTimeSymbol = '✓';
-            if (nowToMinutes === ehtiyat) prayTimeStyle = 'shcalendar-txt-green' + this.themeID;
-          }
-        }
-        _prayColumnBox.add(new St.Label({
-          text: NewPrayTimes.persianMap[tName],
-          style_class: 'shcalendar-praytimes-tname ' + prayTimeStyle,
-          x_expand: false,
-        }));
-        _prayColumnBox.add(new St.Label({
-          text: prayTimeSymbol,
-          style_class: 'shcalendar-praytimes-symbol ' + prayTimeStyle,
-          x_expand: false,
-        }));
-        if (true || ++i % 2 === 0) {
-          _prayBox_v.add(_prayColumnBox);
-          _prayColumnBox = new St.BoxLayout({ x_expand: false });
-        }
+        if (settings.ShowTime === 'never' || (settings.ShowTime === 'ramazan' && this._selectedDateObj.islamicMonth !== 9)) continue;
+        const timeStr = mainT(tName), eh = ehtiyatT(tName);
+        sunItems.push({ name: NewPrayTimes.persianMap[tName], minutes: Str.timeStrToMinutes(timeStr), timeStr, extra: ehtiyatShow && eh !== timeStr ? eh : '' });
       }
-
+      const anchors = {};
+      for (const t of ['fajr', 'sunrise', 'dhuhr', 'sunset', 'maghrib', 'midnight']) anchors[t] = Str.timeStrToMinutes(mainT(t));
+      _prayBox_v.insert_child_at_index(buildSunTimeline({
+        items: sunItems, anchors,
+        now: nowObj.julianDay === this._selectedDateObj.julianDay ? nowToMinutes : null,
+        light: this.themeID === '-thm1'
+      }), 0); // بالای کنترل‌ها
 
       _scrollBox.add_actor(_prayBox_v);
 
@@ -1397,7 +1344,9 @@ export class Calendar {
           const btn = new St.Button({
             label: Str.numbersFormat(
               Str.dateStrFormat('%WW %d %MM %Y', target.persianDay, target.persianMonth, target.persianYear, target.dayOfWeek, 'persian')
-            ) + '\n' + Str.dateStrFormat('%d %MM %Y', target.gregorianDay, target.gregorianMonth, target.gregorianYear, target.dayOfWeek, 'gregorian'),
+            ) + '\n' + Str.numbersFormat(
+              Str.dateStrFormat('%d %MM %Y', target.islamicDay, target.islamicMonth, target.islamicYear, target.dayOfWeek, 'islamic')
+            ) + ' هجری قمری\n' + Str.dateStrFormat('%d %MM %Y', target.gregorianDay, target.gregorianMonth, target.gregorianYear, target.dayOfWeek, 'gregorian'),
             x_expand: true,
             style_class: 'shcalendar-date-label' + this.themeID + ' shcalendar-rtl'
           });
