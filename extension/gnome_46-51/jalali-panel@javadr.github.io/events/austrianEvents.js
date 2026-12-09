@@ -1,7 +1,7 @@
 import { buildEvents, SUN } from './westernCalendar.js';
 
-// اتریش: تعطیلات سراسری (تعطیل)، روزهای ایالتی (علامت «برخی ایالت‌ها») و آیین‌های رایج.
-const advent = (n) => (year, T, jd, fromJD) => { // ایام انتظار: n = یکشنبه‌ی n‌ام پیش از کریسمس
+// Austria: nationwide holidays (day off), state days (marked "some states") and common customs.
+const advent = (n) => (year, T, jd, fromJD) => { // Advent: n = the nth Sunday before Christmas
   const j = jd(12, 24); const sun = j - ((7 + ((j + 2) % 7) - SUN) % 7);
   return fromJD(sun - (4 - n) * 7);
 };

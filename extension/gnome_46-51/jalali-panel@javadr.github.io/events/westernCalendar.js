@@ -1,8 +1,8 @@
-// ابزار مشترک تقویم‌های غربی (آلمان، آمریکا، کانادا): تاریخ‌های ثابت، «n‌امین فلان‌روزِ ماه»، و روزهای وابسته به عید پاک.
-// روزهای هفته مثل Tarikh: 0=شنبه، 1=یکشنبه، 2=دوشنبه، 3=سه‌شنبه، 4=چهارشنبه، 5=پنج‌شنبه، 6=جمعه.
+// Shared helpers for the Western calendars (Germany, USA, Canada): fixed dates, "the nth weekday of a month", and Easter-relative days.
+// Weekdays as in Tarikh: 0=Saturday, 1=Sunday, 2=Monday, 3=Tuesday, 4=Wednesday, 5=Thursday, 6=Friday.
 export const SAT = 0, SUN = 1, MON = 2, TUE = 3, WED = 4, THU = 5, FRI = 6;
 
-// عید پاک غربی (الگوریتم گاوس/ماینوس) → [ماه، روز]
+// Western Easter (Gauss/Meeus algorithm) → [month, day]
 export function easter(year) {
   const a = year % 19, b = Math.floor(year / 100), c = year % 100;
   const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
@@ -13,14 +13,14 @@ export function easter(year) {
   return [month, day];
 }
 
-// سازنده: rules = [ [نوع، ...آرگومان، عنوان، تعطیل؟], ... ] → events[ماه][روز] = [[ [عنوان، تعطیل؟، shadi] ], روزِ تعطیل؟]
-//   ['fix', m, d]            تاریخ ثابت
-//   ['nth', m, n, dow]       n‌امین dow ماه m
-//   ['last', m, dow]         آخرین dow ماه m
-//   ['onOrBefore', m, d, dow] آخرین dow تا (و شامل) m/d
-//   ['easter', offset]       offset روز نسبت به عید پاک
+// Builder: rules = [ [type, ...args, title, holiday?], ... ] → events[month][day] = [[ [title, holiday?, shadi] ], dayIsHoliday?]
+//   ['fix', m, d]            fixed date
+//   ['nth', m, n, dow]       nth dow of month m
+//   ['last', m, dow]         last dow of month m
+//   ['onOrBefore', m, d, dow] last dow up to (and including) m/d
+//   ['easter', offset]       offset days relative to Easter
 //   ['fn', (year, T) => [m, d] | null]
-//   ['evenYears', rule]      فقط سال‌های زوج (انتخابات آمریکا)
+//   ['evenYears', rule]      even years only (US elections)
 export function buildEvents(T, year, rules) {
   const events = [[], [], [], [], [], [], [], [], [], [], [], [], []];
   const fromJD = (jd) => { const g = T.julianDay_to_gregorian(jd); return [g[1], g[2]]; };

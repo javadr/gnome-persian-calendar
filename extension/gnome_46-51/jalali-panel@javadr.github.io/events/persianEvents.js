@@ -971,7 +971,7 @@ export default class evList {
   addSpecificEvents() {
     let tmpM, tmpD;
 
-    //آخرین سه‌شنبه‌ی (و شب قبل آخرین چهارشنبه‌ی) اسفند
+    //last Tuesday of Esfand (the night before the last Wednesday)
     tmpM = 12;
     tmpD = this.Tarikh.julianDay_to_persian(this.Tarikh.lastNthDayOfWeek_in_persianMonth(this.todayObj.persianYear, tmpM, 4))[2] - 1;
     if (this.events[tmpM][tmpD] === undefined) this.events[tmpM][tmpD] = [[], false];
@@ -984,7 +984,7 @@ export default class evList {
       this.events[tmpM][tmpD][1]/* =(false || this.events[tmpM][tmpD][1]) */
     ];
 
-    //دومین جمعه‌ی مهر
+    //second Friday of Mehr
     tmpM = 7;
     tmpD = this.Tarikh.julianDay_to_persian(this.Tarikh.firstNthDayOfWeek_in_persianMonth(this.todayObj.persianYear, tmpM, 6))[2] + 7;
     if (this.events[tmpM][tmpD] === undefined) this.events[tmpM][tmpD] = [[], false];

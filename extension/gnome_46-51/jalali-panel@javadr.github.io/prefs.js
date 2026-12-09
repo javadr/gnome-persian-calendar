@@ -30,7 +30,7 @@ const PAGE_KEYS = {
   window: ['window-position', 'dark-theme-id', 'light-theme-id', 'default-tab', 'bottom-bar-text',
     'persian-display-format', 'persian-display', 'islamic-display-format', 'islamic-display',
     'gregorian-display-format', 'gregorian-display'],
-  events: ['show-persian-events', 'show-islamic-events', 'show-gregorian-events', 'show-old-events', 'show-germany-events', 'show-us-events', 'show-canada-events', 'show-austria-events', 'show-fasting', 'show-system-events', 'reminder-minutes', 'personal-color', 'system-color'],
+  events: ['show-persian-events', 'show-islamic-events', 'show-gregorian-events', 'show-old-events', 'show-germany-events', 'show-us-events', 'show-canada-events', 'show-austria-events', 'show-cs-events', 'show-fasting', 'show-system-events', 'reminder-minutes', 'personal-color', 'system-color'],
   week: ['week-start', 'none-work-0', 'none-work-1', 'none-work-2', 'none-work-3', 'none-work-4', 'none-work-5', 'none-work-6',
     'reverse-direction', 'rotaton-to-vertical', 'show-week-number'],
   pray: ['praytime-calc-method-main', 'praytime-calc-method-ehtiyat', 'praytime-ehtiyat-show', 'praytime-lat', 'praytime-lng',
@@ -127,6 +127,7 @@ class App {
     this._switch(g, 'show-us-events', 'ایالات متحده (US)', 'تعطیلات فدرال، آیین‌ها و ساعت تابستانی').add_suffix(this._infoBtn('us'));
     this._switch(g, 'show-canada-events', 'کانادا (CA)', 'تعطیلات فدرال و استانی و آیین‌های ملی').add_suffix(this._infoBtn('canada'));
     this._switch(g, 'show-austria-events', 'اتریش (AT)', 'تعطیلات سراسری و ایالتی، ایام کلیسایی و فاشینگ').add_suffix(this._infoBtn('austria'));
+    this._switch(g, 'show-cs-events', 'علوم کامپیوتر (CS)', 'تاریخ رایانه و هوش مصنوعی: اختراع‌ها، زادروز پیشگامان، رویدادها و روزهای جهانی').add_suffix(this._infoBtn('cs'));
     this._switch(g, 'show-fasting', 'روزه (☽)', 'روزهای ماه رمضان، ایام‌البیض (۱۳ تا ۱۵ هر ماه قمری) و دوشنبه/پنج‌شنبه‌ی مستحب');
     this._switch(g, 'show-system-events', 'تقویم سیستم (◈)', 'رویدادهای GNOME Calendar / Evolution و حساب‌های آنلاین، فقط‌خواندنی');
 
@@ -808,7 +809,7 @@ class App {
     const header = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 6, halign: Gtk.Align.CENTER, margin_top: 12, margin_bottom: 6 });
     header.append(new Gtk.Image({ gicon: lucide('calendar-days', '#3584e4'), pixel_size: 72 }));
     header.append(new Gtk.Label({ label: meta.name ?? 'Jalali Panel Calendar', css_classes: ['title-1'] }));
-    header.append(new Gtk.Label({ label: 'نسخه‌ی ' + Str.numbersFormat(meta.version ?? '?'), css_classes: ['dim-label'] }));
+    header.append(new Gtk.Label({ label: 'نسخه‌ی ' + Str.numbersFormat(meta['version-name'] ?? meta.version ?? '?'), css_classes: ['dim-label'] }));
     header.append(new Gtk.Label({
       label: 'تقویم هجری شمسی، قمری و میلادی با مناسبت‌ها، رویدادهای شخصی و اوقات شرعی برای میزکار گنوم',
       css_classes: ['dim-label'], wrap: true, justify: Gtk.Justification.CENTER, max_width_chars: 48
@@ -908,7 +909,7 @@ class App {
     chooser.show();
   }
 
-  // ورودی‌های نامعتبر نادیده گرفته می‌شوند و موارد تکراری اضافه نمی‌شوند
+  // Invalid entries are ignored and duplicates are not added
   _restorePersonal(window) {
     const chooser = new Gtk.FileChooserNative({
       title: 'بازیابی رویدادهای شخصی', transient_for: window, modal: true,
@@ -1008,7 +1009,7 @@ class App {
     return group;
   }
 
-  // دکمه‌ی ⓘ کنار هر دسته‌ی مناسبت‌ها: جدول همه‌ی مناسبت‌های آن دسته را در یک پنجره نشان می‌دهد
+  // The ⓘ button next to each event category: a table of all events in that category in one window
   _infoBtn(cat) {
     const btn = new Gtk.Button({ icon_name: 'help-about-symbolic', valign: Gtk.Align.CENTER, css_classes: ['flat'], tooltip_text: 'نمایش همه‌ی مناسبت‌ها' });
     btn.connect('clicked', () => this._showEventsTable(cat));
@@ -1025,6 +1026,7 @@ class App {
       us: ['./events/usEvents.js', 'مناسبت‌های ایالات متحده', 'miladi'],
       canada: ['./events/canadianEvents.js', 'مناسبت‌های کانادا', 'miladi'],
       austria: ['./events/austrianEvents.js', 'مناسبت‌های اتریش', 'miladi'],
+      cs: ['./events/computerEvents.js', 'مناسبت‌های علوم کامپیوتر', 'miladi'],
     }[cat];
     const { default: List } = await import(src[0]);
     const events = new List(Tarikh, new Tarikh.TarikhObject()).events;
@@ -1034,7 +1036,7 @@ class App {
     // Disabled events are stored as "<cat>|<month>|<day>|<text>" (see Events.js)
     const disabled = new Set(this.schema.get_strv('disabled-events'));
     events.forEach((days, m) => days.forEach((day, d) => (day?.[0] ?? []).forEach(([text, holiday]) => {
-      // «عنوان — توضیح»: بخش دوم در ستون توضیح می‌آید
+      // "title — description": the second part goes in the description column
       const [title, ...rest] = text.split(' — ');
       const row = new Gtk.Box({ spacing: 12, margin_top: 8, margin_bottom: 8, margin_start: 12, margin_end: 12 });
       row.append(new Gtk.Label({ label: Str.numbersFormat(`${d} ${months[m]}`), width_chars: 12, xalign: 0, valign: Gtk.Align.START, css_classes: ['dim-label', 'numeric'] }));

@@ -1,4 +1,4 @@
-// رویدادهای تقویم سیستم برای همان روز (فقط‌خواندنی)
+// System calendar events for the same day (read-only)
 export default class evList {
   constructor(Tarikh, todayObj, systemCalendar) {
     this.type = 'persian';

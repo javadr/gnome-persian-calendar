@@ -1,5 +1,5 @@
 
-// ghiasabadi.com :فهرست مناسبت‌ها برگرفته شده از
+// The events list is taken from ghiasabadi.com
 
 export default class evList {
   constructor(Tarikh, todayObj) {

@@ -4,8 +4,8 @@ import St from 'gi://St';
 
 import { Str } from './otherFunctions.js';
 
-// خط‌زمان خورشید: کل شبانه‌روز روی یک موج؛ روز بالای افق (طلایی)، شب زیر افق (نیلی).
-// محور افقی = ۲۴ ساعت؛ در راست‌به‌چپ، نیمه‌شب سمت راست است.
+// Sun timeline: the whole day on one wave; day above the horizon (golden), night below it (indigo).
+// Horizontal axis = 24 hours; in right-to-left, midnight is on the right.
 const W = 330, H = 100, PAD = 12, HORIZON = 44, PEAK = 34, DEPTH = 26, AXIS_Y = 87;
 const GOLD = '#ffc247', NIGHT = '#7f93ff', GREEN = '#3ddc97';
 
@@ -16,7 +16,7 @@ const hm = (min) => {
   return Str.numbersFormat((h ? h + ' ساعت' : '') + (h && m ? ' و ' : '') + (m ? m + ' دقیقه' : ''));
 };
 
-// ارتفاع منحنی (بالا = منفی در cairo): روز نیم‌سینوس بالای افق، شب نیم‌سینوس زیر افق
+// Curve height (up = negative in cairo): during the day a half-sine above the horizon, at night a half-sine below it
 const makeY = (a) => (t) => {
   if (t >= a.sunrise && t <= a.sunset) return HORIZON - PEAK * Math.sin(Math.PI * (t - a.sunrise) / (a.sunset - a.sunrise));
   const night = 1440 - (a.sunset - a.sunrise), u = t >= a.sunset ? t - a.sunset : t + 1440 - a.sunset;
@@ -29,7 +29,7 @@ function draw(area, a, items, now, light, rtl) {
   const y = makeY(a);
   const ink = light ? [0.1, 0.1, 0.12] : [0.93, 0.93, 0.95];
 
-  // قطعه‌ی منحنی از t0 تا t1، با سایه‌ی گرادیانی تا افق
+  // Curve segment from t0 to t1, with a gradient shade down to the horizon
   const seg = (t0, t1, color, up) => {
     const path = () => { cr.newPath(); for (let t = t0; t <= t1 + 0.1; t += 6) cr[t === t0 ? 'moveTo' : 'lineTo'](fx(Math.min(t, t1)), y(Math.min(t, t1))); };
     path(); cr.lineTo(fx(t1), HORIZON); cr.lineTo(fx(t0), HORIZON); cr.closePath();
@@ -42,22 +42,22 @@ function draw(area, a, items, now, light, rtl) {
   seg(a.sunrise, a.sunset, GOLD, true);
   seg(a.sunset, 1440, NIGHT, false);
 
-  // افق
+  // horizon
   cr.setSourceRGBA(...ink, 0.22); cr.setLineWidth(1);
   cr.moveTo(PAD, HORIZON + 0.5); cr.lineTo(W - PAD, HORIZON + 0.5); cr.stroke();
 
-  // محور ساعت
+  // hour axis
   cr.setSourceRGBA(...ink, 0.18);
   for (const h of [0, 6, 12, 18, 24]) { cr.moveTo(fx(h * 60) + 0.5, AXIS_Y - 3); cr.lineTo(fx(h * 60) + 0.5, AXIS_Y); }
   cr.stroke();
 
-  // نقطه‌ی هر وقت روی منحنی (وقت‌های گذشته کم‌رنگ)
+  // A dot for each prayer time on the curve (past times dimmed)
   for (const it of items) {
     const t = it.minutes % 1440, past = now !== null && it.minutes <= now;
     cr.setSourceRGBA(...ink, past ? 0.35 : 0.85); cr.arc(fx(t), y(t), 2.6, 0, 2 * Math.PI); cr.fill();
   }
 
-  // اکنون: خطِ راهنما + خورشید (روز) یا ماه (شب) روی منحنی
+  // Now: guide line + sun (day) or moon (night) on the curve
   if (now !== null) {
     const t = now % 1440, x = fx(t), py = y(t), day = t >= a.sunrise && t <= a.sunset, c = rgb(day ? GOLD : NIGHT);
     cr.setSourceRGBA(...ink, 0.25); cr.setLineWidth(1); cr.setDash([2, 3], 0);
@@ -66,12 +66,12 @@ function draw(area, a, items, now, light, rtl) {
     g.addColorStopRGBA(0, ...c, 0.55); g.addColorStopRGBA(1, ...c, 0);
     cr.setSource(g); cr.arc(x, py, 15, 0, 2 * Math.PI); cr.fill();
     cr.setSourceRGBA(...c, 1); cr.arc(x, py, 6, 0, 2 * Math.PI); cr.fill();
-    if (!day) { cr.setSourceRGBA(light ? 1 : 0.08, light ? 1 : 0.1, light ? 1 : 0.2, 1); cr.arc(x + 2.6, py - 1.8, 5, 0, 2 * Math.PI); cr.fill(); } // هلال
+    if (!day) { cr.setSourceRGBA(light ? 1 : 0.08, light ? 1 : 0.1, light ? 1 : 0.2, 1); cr.arc(x + 2.6, py - 1.8, 5, 0, 2 * Math.PI); cr.fill(); } // crescent
   }
   cr.$dispose();
 }
 
-// items = [{ name, minutes, timeStr, extra? }]؛ extra = زمانِ «احتیاط» وقتی با زمان اصلی فرق دارد
+// items = [{ name, minutes, timeStr, extra? }]; extra = the "precaution" time when it differs from the main time
 export function buildSunTimeline({ items, anchors: a, now, light, rtl = true, chipsPerRow = 3 }) {
   const ink = light ? '#1a1a1e' : '#eeeef2', mute = light ? '#6b6b73' : '#9a9aa4', green = light ? '#0f8a56' : GREEN;
   const box = new St.BoxLayout({ orientation: Clutter.Orientation.VERTICAL, x_expand: true, style: 'spacing: 6px; padding: 2px 0;' });
@@ -92,7 +92,7 @@ export function buildSunTimeline({ items, anchors: a, now, light, rtl = true, ch
   place(clock(a.sunset) + ' ☀', a.sunset, HORIZON - 24, mute);
   box.add_child(stage);
 
-  // خلاصه: طول روز و اذان بعدی (بعد از آخرین وقت، اولین وقتِ فردا)
+  // Summary: day length and the next Azan (after the last time, tomorrow's first)
   const next = now === null ? null : (items.find((i) => i.minutes > now) ?? items[0]);
   const wait = next && (next.minutes > now ? next.minutes - now : next.minutes + 1440 - now);
   const info = new St.BoxLayout({ x_expand: true, style: 'padding: 0 6px; spacing: 12px;' });
@@ -101,7 +101,7 @@ export function buildSunTimeline({ items, anchors: a, now, light, rtl = true, ch
   info.add_child(rtl ? l2 : l1); info.add_child(rtl ? l1 : l2);
   box.add_child(info);
 
-  // چیپ‌های فشرده: نام، زمان، و «احتیاط» کنار زمان (سبز)
+  // Compact chips: name, time, and the "precaution" time beside it (green)
   const cw = Math.floor((W - 2 * 6) / chipsPerRow);
   for (let i = 0; i < items.length; i += chipsPerRow) {
     const row = new St.BoxLayout({ x_align: Clutter.ActorAlign.CENTER, style: 'spacing: 5px;' });

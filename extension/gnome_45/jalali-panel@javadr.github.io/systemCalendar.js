@@ -1,5 +1,5 @@
-// رویدادهای تقویم سیستم (Evolution / GNOME Calendar / حساب‌های آنلاین) فقط‌خواندنی،
-// از طریق همان سرویس D-Bus که تقویم خود گنوم‌شل استفاده می‌کند.
+// System calendar events (Evolution / GNOME Calendar / online accounts), read-only,
+// Through the same D-Bus service GNOME Shell's own calendar uses.
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
@@ -8,7 +8,7 @@ const PATH = '/org/gnome/Shell/CalendarServer';
 
 let proxy = null, signalId = 0, debounceId = 0, onChange = null;
 let range = null;
-const cache = new Map(); // id -> { summary, start, end } (ثانیه)
+const cache = new Map(); // id -> { summary, start, end } (seconds)
 
 function schedule() {
   if (debounceId) return;
@@ -62,14 +62,14 @@ export function stop() {
   cache.clear();
 }
 
-// بازه‌ی نمایش‌داده‌شده (ثانیه‌ی یونیکس)؛ فقط با تغییر بازه درخواست دوباره می‌رود
+// Displayed range (Unix seconds); a new request is sent only when the range changes
 export function setRange(beginSec, endSec) {
   if (range && range[0] === beginSec && range[1] === endSec) return;
   range = [beginSec, endSec];
   request();
 }
 
-// عنوان رویدادهای یک روز میلادی (ماه ۱..۱۲)
+// Titles of the events of a Gregorian day (month 1..12)
 export function eventsForDay(y, m, d) {
   const t0 = new Date(y, m - 1, d).getTime() / 1000;
   const t1 = new Date(y, m - 1, d + 1).getTime() / 1000;

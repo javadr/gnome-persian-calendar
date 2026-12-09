@@ -1,4 +1,4 @@
-// اجرا: node tests/personal-events.test.mjs   (فقط منطق خالص؛ بدون gnome-shell)
+// Run: node tests/personal-events.test.mjs   (pure logic only; no gnome-shell)
 import assert from 'node:assert/strict';
 import * as Tarikh from '../extension/gnome_46-51/jalali-panel@javadr.github.io/Tarikh.js';
 import { parsePersonal, occursOn, personalDate, repeatKey, normalizeInput } from '../extension/gnome_46-51/jalali-panel@javadr.github.io/events/personalEvents.js';

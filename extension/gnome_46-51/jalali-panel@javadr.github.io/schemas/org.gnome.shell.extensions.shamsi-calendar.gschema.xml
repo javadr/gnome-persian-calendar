@@ -244,6 +244,11 @@
       <summary>Display Austria events</summary>
       <description>Display Austria public holidays and observances.</description>
     </key>
+    <key name="show-cs-events" type="b">
+      <default>false</default>
+      <summary>Display computer science events</summary>
+      <description>Display computer science and computing history events.</description>
+    </key>
     <!-- calendar table -->
     <key name="reverse-direction" type="b">
       <default>false</default>

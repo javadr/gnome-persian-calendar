@@ -1,4 +1,4 @@
-// اجرا: node tests/western-events.test.mjs
+// Run: node tests/western-events.test.mjs
 import assert from 'node:assert/strict';
 import * as Tarikh from '../extension/gnome_46-51/jalali-panel@javadr.github.io/Tarikh.js';
 import { easter } from '../extension/gnome_46-51/jalali-panel@javadr.github.io/events/westernCalendar.js';

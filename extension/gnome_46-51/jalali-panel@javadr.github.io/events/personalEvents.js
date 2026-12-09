@@ -1,17 +1,17 @@
-// رویدادهای شخصی: "<تاریخ> [HH:MM] عنوان"، تاریخ شمسی. بخش «تاریخ» یکی از این‌هاست:
-//   M/D      هر سال          Y/M/D      فقط همان روز
-//   */D      هر ماه          wN         هر هفته (N: ۰=شنبه … ۶=جمعه)
-//   +N@Y/M/D هر N روز، از آن روز به بعد
-// بعد از تاریخ می‌تواند ساعت اختیاری "HH:MM" و بعد از آن زمان یادآوری اختیاری "@N" بیاید
-// (N دقیقه، یا با پسوند h ساعت و d روز؛ مثلاً @30 ، @2h ، @1d). رویداد بدون ساعت با @ ساعت ۹ صبح حساب می‌شود.
-// بعد از آن‌ها نشانه‌ی اختیاری "# " یعنی «شمارش معکوس زیر تقویم» (📌).
+// Personal events: "<date> [HH:MM] title", Jalali date. The date part is one of:
+//   M/D      every year      Y/M/D      that day only
+//   */D      every month     wN         every week (N: 0=Saturday … 6=Friday)
+//   +N@Y/M/D every N days, starting from that day
+// After the date there can be an optional "HH:MM" time and after that an optional "@N" reminder lead
+// (N minutes, or with suffix h for hours and d for days; e.g. @30, @2h, @1d). An event without a time but with @ counts as 09:00.
+// After them an optional "# " marker means "countdown below the calendar" (📌).
 import * as Tarikh from '../Tarikh.js';
 
 export const REPEATS = ['yearly', 'once', 'monthly', 'weekly', 'every:14', 'every:30'];
 
 const num = (s) => parseInt(s, 10);
 
-// قاعده‌ی تکرار از روی بخش تاریخ؛ null اگر نامعتبر باشد
+// Repeat rule from the date part; null if invalid
 function parseDate(str) {
   let m;
   if ((m = /^(?:(\d+)\/)?(\d+)\/(\d+)$/.exec(str))) {
@@ -54,14 +54,14 @@ export function parsePersonal(item) {
   return title ? { ...rule, time, lead, pin, title } : null;
 }
 
-// ارقام فارسیِ ساعت و @یادآوری در ابتدای متن ورودی را به لاتین برمی‌گرداند
+// Converts Persian digits of the time and @reminder at the start of the input text back to Latin
 export const normalizeInput = (text) => text.replace(/^(?:[۰-۹\d]{1,2}:[۰-۹\d]{2}(?= ))?(?: ?@[۰-۹\d]+[mhd]?(?= ))?/,
   (t) => t.replace(/[۰-۹]/g, (c) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(c)));
 
-// نشانه‌ی «# » را بعد از ساعت و @یادآوری در متن ورودی می‌گذارد (pin=true) یا برمی‌دارد
+// Puts the "# " marker after the time and @reminder in the input text (pin=true) or removes it
 export const setPin = (text, pin) => text.replace(/^((?:\d{1,2}:\d{2} )?(?:@\d+[mhd]? )?)(?:# )?/, (_, head) => head + (pin ? '# ' : ''));
 
-// چند روز تا اولین رخداد از `from` (TarikhObject) به بعد؛ null اگر در `max` روز نباشد. `from` را تغییر نمی‌دهد.
+// Days until the first occurrence from `from` (a TarikhObject) onward; null if none within `max` days. Does not modify `from`.
 export function daysUntil(p, from, max = 400) {
   const day = new Tarikh.TarikhObject();
   for (let i = 0; i <= max; i++) {
@@ -71,12 +71,12 @@ export function daysUntil(p, from, max = 400) {
   return null;
 }
 
-// آیا این رویداد در روز `day` (یک TarikhObject) رخ می‌دهد؟
+// Does this event occur on `day` (a TarikhObject)?
 export function occursOn(p, day) {
   switch (p.kind) {
     case 'yearly': return day.persianMonth === p.month && day.persianDay === p.day;
     case 'once': return day.persianYear === p.year && day.persianMonth === p.month && day.persianDay === p.day;
-    // روز ۳۱ (یا ۳۰ در اسفند) در ماه کوتاه‌تر روی آخرین روز همان ماه می‌افتد
+    // Day 31 (or 30 in Esfand) in a shorter month falls on that month's last day
     case 'monthly': return day.persianDay === Math.min(p.day, Tarikh.daysOfMonth_persian(day.persianYear, day.persianMonth));
     case 'weekly': return day.dayOfWeek === p.weekday;
     case 'every': { const k = day.julianDay - p.anchor; return k >= 0 && k % p.n === 0; }
@@ -84,14 +84,14 @@ export function occursOn(p, day) {
   return false;
 }
 
-// کلید نوع تکرار (یکی از REPEATS یا "every:N") از روی رویداد تجزیه‌شده
+// Repeat type key (one of REPEATS or "every:N") from the parsed event
 export const repeatKey = (p) => p.kind === 'every' ? 'every:' + p.n : p.kind;
 
 export function repeatLabel(key) {
   return { yearly: '↻ هر سال', once: '۱× فقط این روز', monthly: '↻ هر ماه', weekly: '↻ هر هفته' }[key] ?? '↻ هر ' + key.slice(6) + ' روز';
 }
 
-// بخش تاریخ برای ذخیره: نوع تکرار + روز انتخاب‌شده ([y, m, d] شمسی و dow = روز هفته)
+// Date part to save: repeat type + selected day ([y, m, d] Jalali and dow = weekday)
 export function personalDate(key, [y, m, d], dow) {
   switch (key) {
     case 'once': return y + '/' + m + '/' + d;
@@ -102,7 +102,7 @@ export function personalDate(key, [y, m, d], dow) {
   return '+' + key.slice(6) + '@' + y + '/' + m + '/' + d;
 }
 
-// متن فارسی «چه زمانی» برای فهرست تنظیمات
+// Persian "when" text for the settings list
 export function describePersonal(p) {
   const week = ['شنبه', 'یک‌شنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنج‌شنبه', 'جمعه'];
   const text = {

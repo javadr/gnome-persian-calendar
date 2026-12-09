@@ -1,7 +1,7 @@
 import { buildEvents, SUN, WED } from './westernCalendar.js';
 
-// آلمان: تعطیلات سراسری و ایالتی، ایام کلیسایی و آیین‌های رایج. «(برخی ایالت‌ها)» = فقط در بعضی ایالت‌ها تعطیل است.
-const advent = (n) => (year, T, jd, fromJD) => { // ایام انتظار: n = یکشنبه‌ی n‌ام پیش از کریسمس
+// Germany: nationwide and state holidays, church days and common customs. The "some states" marker = a holiday only in some states.
+const advent = (n) => (year, T, jd, fromJD) => { // Advent: n = the nth Sunday before Christmas
   const j = jd(12, 24); const sun = j - ((7 + ((j + 2) % 7) - SUN) % 7);
   return fromJD(sun - (4 - n) * 7);
 };

@@ -1,6 +1,6 @@
 import { buildEvents, SUN, MON } from './westernCalendar.js';
 
-// کانادا: تعطیلات فدرال (تعطیل) و ایالتی/استانی (علامت «برخی استان‌ها»)، و آیین‌های ملی.
+// Canada: federal holidays (day off), provincial/territorial ones (marked "some provinces") and national observances.
 const RULES = [
   ['fix', 1, 1, 'سال نو (New Year\'s Day) — ۱ ژانویه؛ تعطیل فدرال و در همه‌ی استان‌ها', true],
   ['fix', 2, 2, 'روز مارموت (Groundhog Day) — ۲ فوریه؛ فال‌گیری آب‌وهوا با مارموت؛ مشهورترین مارموت‌های کانادا ویارتون ویلی (انتاریو) و شوبناکادی سم (نوا اسکوشیا) هستند', false],

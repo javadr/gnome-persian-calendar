@@ -592,7 +592,7 @@
 .shcalendar-praytimes-azan-thm1:hover {
   background-color: #690125;
 }
-/* دسترس‌پذیری: وقتی «کنتراست بالا» در تنظیمات گنوم روشن است */
+/* Accessibility: when "High Contrast" is on in GNOME settings */
 .shcalendar-hc .shcalendar-day-button-thm0 { border: 2px solid #ffffff; }
 .shcalendar-hc .shcalendar-day-button-thm1 { border: 2px solid #000000; }
 .shcalendar-hc .shcalendar-other-month-day-thm0 { border: 2px solid #8a8a8a; }
@@ -604,6 +604,6 @@
 .shcalendar-hc .shcalendar-txt-hdate-color-alpha-thm1,
 .shcalendar-hc .shcalendar-txt-gdate-color-alpha-thm1 { color: #000000; }
 
-/* دسترس‌پذیری: وقتی اندازه‌ی متن سیستم بزرگ‌تر از ۱٫۲۵ است، سلول‌ها فشرده‌تر می‌شوند تا پنجره از صفحه بیرون نزند */
+/* Accessibility: when the system text scale is above 1.25, cells get more compact so the window does not run off the screen */
 .shcalendar-large-text .shcalendar-day-button { min-width: 3em; }
 .shcalendar-large-text .shcalendar-day-heading { min-width: 3em; }

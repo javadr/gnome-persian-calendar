@@ -22,7 +22,6 @@ export const sounds = {
     'alert_01.mp3'
   ],
   // "_custom_": [
-  //   'انتخاب فایل سفارشی ←',
   //   '_custom_'
   // ],
 };

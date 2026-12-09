@@ -1,18 +1,18 @@
-// وارد کردن فایل .ics (گوگل، اپل، …) به‌صورت رویداد شخصی؛ خروجی: آرایه‌ای از ورودی‌های personal-events
-// shortcut: فقط شروع هر رویداد خوانده می‌شود (پایان، COUNT/UNTIL و استثناها نادیده‌اند)؛
-// تکرار «هر سال/هر ماه» میلادی به تکرار شمسیِ همان روز نگاشته می‌شود (حداکثر ۱ روز جابه‌جایی در سال).
+// Import an .ics file (Google, Apple, …) as personal events; output: an array of personal-events entries
+// shortcut: only the start of each event is read (end, COUNT/UNTIL and exceptions are ignored);
+// A Gregorian "every year/every month" repeat is mapped to a Jalali repeat of the same day (at most 1 day drift per year).
 import * as Tarikh from '../Tarikh.js';
 
 const unescape = (t) => t.replace(/\\([nN,;\\])/g, (_, c) => (c === 'n' || c === 'N') ? ' ' : c).replace(/\s+/g, ' ').trim();
 
-// DTSTART → [سال، ماه، روز، ساعت|null، دقیقه] به وقت محلی
+// DTSTART → [year, month, day, hour|null, minute] in local time
 function parseStart(value) {
   const m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})\d{2}(Z?))?$/.exec(value);
   if (!m) return null;
   const [y, mo, d] = [+m[1], +m[2], +m[3]];
   if (m[4] === undefined) return [y, mo, d, null, 0];
   if (!m[6]) return [y, mo, d, +m[4], +m[5]];
-  const t = new Date(Date.UTC(y, mo - 1, d, +m[4], +m[5])); // «Z» = UTC ← وقت محلی
+  const t = new Date(Date.UTC(y, mo - 1, d, +m[4], +m[5])); // "Z" = UTC, converted to local time
   return [t.getFullYear(), t.getMonth() + 1, t.getDate(), t.getHours(), t.getMinutes()];
 }
 
@@ -52,7 +52,7 @@ function toPersonal(ev) {
   else if (rule.FREQ === 'MONTHLY' && n === 1) date = '*/' + d;
   else if (rule.FREQ === 'WEEKLY' && n === 1) date = 'w' + day.dayOfWeek;
   else if (rule.FREQ === 'WEEKLY' || rule.FREQ === 'DAILY') date = '+' + (n * (rule.FREQ === 'WEEKLY' ? 7 : 1)) + '@' + date;
-  // عنوانی که با «۱۴:۳۰ » یا «@۵ » یا «# » شروع شود را سینتکس رویداد نخوانیم: یک ZWNJ جلوی آن می‌گذاریم
+  // A title that starts with a time like "14:30 ", "@5 " or "# " must not be read as event syntax: we put a ZWNJ in front of it
   if (/^(?:\d{1,2}:\d{2}|@\d+[mhd]?|#) /.test(title)) title = '\u200c' + title;
   const time = hh === null ? '' : hh + ':' + String(mm).padStart(2, '0') + ' ';
   return date + ' ' + time + title;

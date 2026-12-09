@@ -290,7 +290,7 @@ export default class evList {
   addSpecificEvents() {
     let tmpM, tmpD;
 
-    //آخرین روز ماه صَفَر
+    //last day of Safar
     tmpM = 2;
     tmpD = this.Tarikh.daysOfMonth_islamic(this.todayObj.islamicYear, tmpM);
     if (this.events[tmpM][tmpD] === undefined) this.events[tmpM][tmpD] = [[], false];
@@ -302,7 +302,7 @@ export default class evList {
       true/* =(true || this.events[tmpM][tmpD][1]) */
     ];
 
-    //آخرین روز ماه ذیقعده
+    //last day of Dhu al-Qadah
     tmpM = 11;
     tmpD = this.Tarikh.daysOfMonth_islamic(this.todayObj.islamicYear, tmpM);
     if (this.events[tmpM][tmpD] === undefined) this.events[tmpM][tmpD] = [[], false];
@@ -314,7 +314,7 @@ export default class evList {
       this.events[tmpM][tmpD][1]/* =(false || this.events[tmpM][tmpD][1]) */
     ];
 
-    //آخرین جمعه‌ی قطعی ماه رمضان = روز قدس
+    //last Friday of Ramadan (certain) = Quds Day
     tmpM = 9;
     tmpD = 29 - ((29 + this.Tarikh.islamic_to_dayOfWeek_in_monthStart(this.todayObj.islamicYear, tmpM)) % 7);
     if (this.events[tmpM][tmpD] === undefined) this.events[tmpM][tmpD] = [[], false];

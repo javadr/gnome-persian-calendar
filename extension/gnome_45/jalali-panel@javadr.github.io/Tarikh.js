@@ -1,15 +1,15 @@
 /** In the name of Allah = بسم الله الرّحمن الرّحیم
  * 
- * توابع کاربردی تبدیل تاریخ هجری شمسی، قمری و میلادی
+ // A parenthesised note (e.g. "23 years before the Hijra") is dropped so the sentence fits the calendar width; the rest is handled by ellipsize
  * Date Converter Functions: Persian, Islamic, Gregorian
  * 
  * @author : JDF.SCR.IR
  * @website : https://jdf.scr.ir
  * @github : https://github.com/SCR-IR/tarikh-npm
  * @license : GNU/LGPL
- * @version : 2.0.5 alpha نسخه‌ی آزمایشی غیررسمی
+ * @version : 2.0.5 alpha (unofficial experimental release)
  * 
- * هجری‌شمسی ۱۱۷۸ تا ۱۶۳۳ : دوره‌ی انطباق کامل کبیسه‌بندی جلالی با اعتدال بهاری
+ * Hijri Shamsi 1178 to 1633: the period in which the Jalali leap-year rule fully matches the spring equinox
  * Persian:[1178-1633] = JD:[2378211-2544760]
 */
 
@@ -111,7 +111,7 @@ License: GNU/LGPL _ Open Source & Free :: Version: 2.81 : [2020=1399]
 990=30*33 & 12053=(365*33)+(32/4) & 36524=(365*100)+(100/4)-(100/100)
 1461=(365*4)+(4/4) & 146097=(365*400)+(400/4)-(400/100)+(400/400)  */
 
-/** تبدیل تاریخ میلادی به هجری شمسی
+/** Convert a Gregorian date to Hijri Shamsi (Jalali)
  * 
  * @param {number} gY - GregorianYear: Int
  * @param {number} gM - GregorianMonth: Int
@@ -143,7 +143,7 @@ var gregorian_to_persian = (gY, gM, gD) => {
 }
 
 
-/** تبدیل تاریخ هجری شمسی به میلادی
+/** Convert a Hijri Shamsi (Jalali) date to Gregorian
  * 
  * @param {number} gY - PersianYear: Int
  * @param {number} gM - PersianMonth: Int
@@ -216,7 +216,7 @@ var julianDayFloat_to_islamicA = (julianDayFloat) => {
   return julianDay_to_islamicA(~~(julianDayFloat + 0.5));
 }
 
-/** تبدیل تاریخ میلادی به هجری قمری هلالی - طبق رؤیت ماه ایران
+/** Convert a Gregorian date to lunar-sighting Hijri Qamari, per the Iranian moon sighting
  * 
  * @param {number} gY - GregorianYear: Int
  * @param {number} gM - GregorianMonth: Int
@@ -228,7 +228,7 @@ var gregorian_to_islamic = (gY, gM, gD) => {
   return julianDay_to_islamic(gregorian_to_julianDay(gY, gM, gD));
 }
 
-/** تبدیل تاریخ میلادی به هجری قمری الگوریتمی
+/** Convert a Gregorian date to algorithmic Hijri Qamari (Islamic)
  * 
  * @param {number} gY - GregorianYear: Int
  * @param {number} gM - GregorianMonth: Int
@@ -240,7 +240,7 @@ var gregorian_to_islamicA = (gY, gM, gD) => {
   return julianDay_to_islamicA(gregorian_to_julianDay(gY, gM, gD));
 }
 
-/** تبدیل تاریخ هجری قمری هلالی به میلادی - طبق رؤیت ماه ایران
+/** Convert a lunar-sighting Hijri Qamari date to Gregorian, per the Iranian moon sighting
  * 
  * @param {number} gY - IslamicYear: Int
  * @param {number} gM - IslamicMonth: Int
@@ -252,7 +252,7 @@ var islamic_to_gregorian = (iY, iM, iD) => {
   return julianDay_to_gregorian(islamic_to_julianDay(iY, iM, iD));
 }
 
-/** تبدیل تاریخ هجری قمری الگوریتمی به میلادی
+/** Convert an algorithmic Hijri Qamari date to Gregorian
  * 
  * @param {number} gY - IslamicAYear: Int
  * @param {number} gM - IslamicAMonth: Int
@@ -264,7 +264,7 @@ var islamicA_to_gregorian = (iY, iM, iD) => {
   return julianDay_to_gregorian(islamicA_to_julianDay(iY, iM, iD));
 }
 
-/** تبدیل تاریخ هجری شمسی (جلالی) به هجری قمری هلالی - طبق رؤیت ماه ایران
+/** Convert a Hijri Shamsi (Jalali) date to lunar-sighting Hijri Qamari, per the Iranian moon sighting
  * 
  * @param {number} gY - PersianYear: Int
  * @param {number} gM - PersianMonth: Int
@@ -276,7 +276,7 @@ var persian_to_islamic = (pY, pM, pD) => {
   return julianDay_to_islamic(persian_to_julianDay(pY, pM, pD));
 }
 
-/** تبدیل تاریخ هجری هجری شمسی به قمری الگوریتمی
+/** Convert a Hijri Shamsi (Jalali) date to algorithmic Hijri Qamari
  * 
  * @param {number} gY - PersianAYear: Int
  * @param {number} gM - PersianAMonth: Int
@@ -288,7 +288,7 @@ var persian_to_islamicA = (pY, pM, pD) => {
   return julianDay_to_islamicA(persian_to_julianDay(pY, pM, pD));
 }
 
-/** تبدیل تاریخ هجری شمسی (جلالی) به هجری قمری هلالی - طبق رؤیت ماه ایران
+/** Convert a Hijri Shamsi (Jalali) date to lunar-sighting Hijri Qamari, per the Iranian moon sighting
  * 
  * @param {number} gY - IslamicYear: Int
  * @param {number} gM - IslamicMonth: Int
@@ -300,7 +300,7 @@ var islamic_to_persian = (iY, iM, iD) => {
   return julianDay_to_persian(islamic_to_julianDay(iY, iM, iD));
 }
 
-/** تبدیل تاریخ هجری قمری الگوریتمی به هجری شمسی
+/** Convert an algorithmic Hijri Qamari date to Hijri Shamsi (Jalali)
  * 
  * @param {number} gY - IslamicAYear: Int
  * @param {number} gM - IslamicAMonth: Int
@@ -448,7 +448,7 @@ var islamic_to_julianDayFloat = (iY, iM, iD) => {
 }
 
 
-/** تبدیل تاریخ هجری قمری هلالی به هجری قمری الگوریتمی - طبق رؤیت ماه ایران
+/** Convert a lunar-sighting Hijri Qamari date to algorithmic Hijri Qamari, per the Iranian moon sighting
  * 
  * @param {number} iY - IslamicYear: Int
  * @param {number} iM - IslamicMonth: Int
@@ -460,7 +460,7 @@ var islamic_to_islamicA = (iY, iM, iD) => {
   return julianDay_to_islamicA(islamic_to_julianDay(iY, iM, iD));
 }
 
-/** تبدیل تاریخ هجری قمری الگوریتمی به هجری قمری هلالی - طبق رؤیت ماه ایران
+/** Convert an algorithmic Hijri Qamari date to lunar-sighting Hijri Qamari, per the Iranian moon sighting
  * 
  * @param {number} iY - IslamicAYear: Int
  * @param {number} iM - IslamicAMonth: Int
@@ -477,21 +477,21 @@ var islamicA_to_islamic = (iY, iM, iD) => {
 var barrasiyeEkhtelafGhamari = () => {
   const HILAL = hilalIM(COUNTRY);
   return '\n-----\n' +
-    /* خروجی این بخش، قطعاً باید مساوی باشد */
+    /* The output of this section must definitely be equal */
     islamicA_to_julianDay(HILAL.startYear, 1, 1) + ' old'
     + '\n' + islamic_to_julianDay(HILAL.startYear, 1, 1) + ' new'
     + '\n\n' + julianDay_to_islamicA(HILAL.startJD).join('/') + ' old'
     + '\n' + julianDay_to_islamic(HILAL.startJD).join('/') + ' new'
 
     // + '\n-----\n' +
-    /* مساوی یا نامساوی بودن این بخش وسط، مهم نیست */
+    /* Whether this middle section is equal or unequal does not matter */
     // islamicA_to_julianDay(HILAL.endYear, 12, HILAL.iDoM[HILAL.endYear][12]) + ' old : == or !='
     // + '\n' + islamic_to_julianDay(HILAL.endYear, 12, HILAL.iDoM[HILAL.endYear][12]) + ' new : == or !='
     // + '\n\n' + julianDay_to_islamicA(HILAL.endJD).join('/') + ' old : == or !='
     // + '\n' + julianDay_to_islamic(HILAL.endJD).join('/') + ' new : == or !='
 
     + '\n-----\n' +
-    /* خنثی‌سازی اختلاف مجموع کل: اگر خروجی بخش پایین، نامساوی بود */
+    /* Neutralise the total-sum difference: if the output of the lower section was unequal */
     islamicA_to_julianDay(HILAL.endYear + 1, 1, 1) + ' old'
     + '\n' + islamic_to_julianDay(HILAL.endYear + 1, 1, 1) + ' new'
     + '\n\n' + julianDay_to_islamicA(HILAL.endJD + 1).join('/') + ' old'
@@ -499,7 +499,7 @@ var barrasiyeEkhtelafGhamari = () => {
 }
 
 
-var roozeJulian_be_hameh = (roozeJulian) => {//موقت + اصلاح شود مثل پایین‌تر
+var roozeJulian_be_hameh = (roozeJulian) => { // temporary; to be fixed like the one below
   return {
     shamsi: julianDay_to_persian(roozeJulian),
     ghamari: julianDay_to_islamic(roozeJulian),
@@ -535,7 +535,7 @@ var julianDay_to_dayOfWeek = (julianDay) => {
 }
 
 
-var mohreZaman_be_hameh = (mohreZaman) => {//موقت + اصلاح شود مثل پایین‌تر
+var mohreZaman_be_hameh = (mohreZaman) => { // temporary; to be fixed like the one below
   return roozeJulian_be_hameh(timeStamp_to_julianDay(mohreZaman));
 };
 
@@ -1159,7 +1159,6 @@ var lastNthDayOfWeek_in_islamicAMonth = (year, month, nthDayOfWeek) => {
 
 
 
-// var roozeHafteh = ['شنبه', 'یک‌شنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنج‌شنبه', 'جمعه'];
 
 var roozeHafteh = new Proxy(
   ['شنبه', 'یک‌شنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنج‌شنبه', 'جمعه'],

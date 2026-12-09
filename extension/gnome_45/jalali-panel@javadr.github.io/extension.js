@@ -288,7 +288,7 @@ const Indicator = GObject.registerClass(
       return true;
     }
 
-    // «اذان ظهر ۱۲:۳۰» کنار تاریخ در نوار؛ اگر امروز وقتی نمانده، اولین وقت فردا
+    // "Dhuhr Azan 12:30" next to the date in the bar; if no time is left today, the first time tomorrow
     updateNextPrayer() {
       let suffix = '';
       if (this.schema.get_boolean('show-next-prayer')) {
@@ -298,7 +298,7 @@ const Indicator = GObject.registerClass(
           PT.setMethod(this.schema.get_string('praytime-calc-method-main'));
           const now = new Date();
           const nowMin = now.getHours() * 60 + now.getMinutes();
-          // حالت رمضان: فقط اِمساک و افطار (مغرب) با زمان مانده
+          // Ramadan mode: only imsak and iftar (maghrib) with the time remaining
           let ramadan = this.schema.get_boolean('ramadan-mode') && new Tarikh.TarikhObject().islamicMonth === 9;
           const pick = (times, after, only = ramadan ? ['imsak', 'maghrib'] : Object.keys(PT.persianMap)) => only
             .map((k) => [k, Str.timeStrToMinutes(times[k])])
@@ -310,7 +310,7 @@ const Indicator = GObject.registerClass(
           if (!next) {
             times = PT.getTimes(new Date(now.getTime() + 86400000), coords);
             tomorrow = true;
-            // آخرین شبِ رمضان: اِمساکِ فردا دیگر رمضان نیست، پس به نمایش عادی برمی‌گردیم
+            // Last night of Ramadan: tomorrow's imsak is no longer Ramadan, so we go back to the normal display
             const tm = new Tarikh.TarikhObject(now.getTime() + 86400000).islamicMonth === 9;
             ramadan = ramadan && tm;
             next = pick(times, -1, ramadan ? undefined : Object.keys(PT.persianMap));
@@ -323,7 +323,7 @@ const Indicator = GObject.registerClass(
           console.error('jalali-panel-calendar next prayer: ' + e);
         }
       }
-      // ★N: تعداد رویدادهای شخصی و تقویم سیستمِ امروز
+      // ★N: number of today's personal and system-calendar events
       let badge = '';
       if (this.schema.get_boolean('show-event-badge')) {
         const n = new Events.Events(new Tarikh.TarikhObject(), this.schema).getEvents()[0].filter((e) => e.personal || e.colorKey === 'system-color').length;
@@ -332,8 +332,8 @@ const Indicator = GObject.registerClass(
       _mainLable.set_text((this._dateText ?? '') + badge + suffix);
     }
 
-    // یادآوری رویدادهای شخصی: ساعت‌دارها از `reminder-minutes` دقیقه قبل (یا @N خودِ رویداد) تا لحظه‌ی شروع،
-    // بدون ساعت فقط اگر @N دارند (شروع = ۹ صبح)؛ هر رخداد فقط یک‌بار
+    // Personal event reminders: timed ones from `reminder-minutes` minutes before (or the event's own @N) until the start,
+    // Without a time only if they have @N (start = 09:00); each occurrence only once
     // "N days to X": next holiday, Nowruz (Esfand only), pinned events (nearest 3) and any other personal event within 7 days.
     // Posted once per day (first minute tick) and kept in the notification list.
     checkUpcoming() {
@@ -353,9 +353,9 @@ const Indicator = GObject.registerClass(
       out.forEach((l) => notify('رویداد پیش‌رو', l)); // one entry per line; collapsed notifications show only one line
     }
 
-    // یادآوری رویدادهای شخصی: ساعت‌دارها از `reminder-minutes` دقیقه قبل (یا @N خودِ رویداد) تا لحظه‌ی شروع،
-    // بدون ساعت فقط اگر @N دارند (شروع = ۹ صبح)؛ هر رخداد فقط یک‌بار
-    // «N روز تا X»: تعطیلیِ بعدی و رویدادهای 📌‌دار؛ روزی یک‌بار (اولین تیکِ روز) در فهرست اعلان‌ها
+    // Personal event reminders: timed ones from `reminder-minutes` minutes before (or the event's own @N) until the start,
+    // Without a time only if they have @N (start = 09:00); each occurrence only once
+    // "N days until X": next holiday and 📌-marked events; once a day (first tick of the day) in the notification list
     checkUpcoming() {
       const today = new Tarikh.TarikhObject();
       if (this._upcomingJd === today.julianDay) return;
@@ -376,10 +376,10 @@ const Indicator = GObject.registerClass(
         const lead = p.lead ?? defaultLead;
         if (lead < 0) continue;
         const startMin = p.time ? Str.timeStrToMinutes(p.time, false) : 9 * 60;
-        for (let i = 0; i <= Math.ceil(lead / 1440); i++) {// i روز بعد از امروز
+        for (let i = 0; i <= Math.ceil(lead / 1440); i++) { // i days after today
           const day = new Tarikh.TarikhObject();
           day.julianDay = today.julianDay + i;
-          const left = i * 1440 + startMin - nowMin; // دقیقه‌ی مانده تا شروع
+          const left = i * 1440 + startMin - nowMin; // minutes left until the start
           const key = day.julianDay + '|' + raw;
           if (!occursOn(p, day) || left < 0 || left > lead || this._fired.has(key)) continue;
           this._fired.add(key);
@@ -428,9 +428,9 @@ const Indicator = GObject.registerClass(
           timeStr = (timeMinutes === methodsTime[0]) ? _prayTimes['main'][tName] : _prayTimes['ehtiyat'][tName];
         }
 
-        // «N دقیقه به اذان…»: اعلان پیش از وقت، فقط برای وقت‌هایی که خودشان اعلان یا صدا دارند
+        // "N minutes to the Azan…" notification: sent ahead of time, only for prayer times that have a notification or sound themselves
         const pre = this.schema.get_int('praytime-pre-notify');
-        // پیمانه‌ی ۱۴۴۰ برای وقت‌های بعد از نیمه‌شب (مثلاً نیمه‌شب شرعی ۰۰:۱۰ هنگام ۲۳:۵۵)
+        // Modulo 1440 for times after midnight (e.g. the legal midnight 00:10 when it is 23:55)
         if (pre > 0 && (Str.timeStrToMinutes(timeStr, false) - (now.getHours() * 60 + now.getMinutes()) + 1440) % 1440 === pre) {
           const ramadan = Tarikh.gregorian_to_islamic(now.getFullYear(), now.getMonth() + 1, now.getDate())[1] === 9;
           if (
@@ -473,7 +473,7 @@ const Indicator = GObject.registerClass(
           settings.SoundUri = this.path + '/' + sound.soundsDir + '/' + sound.sounds[settings.SoundId][1];
         }
 
-        if (player !== null && this.schema.get_int('praytime-mute-jd') !== new Tarikh.TarikhObject().julianDay) {// «بی‌صدا امروز»
+        if (player !== null && this.schema.get_int('praytime-mute-jd') !== new Tarikh.TarikhObject().julianDay) { // "mute today"
           player.setVolume(this.schema.get_double('praytime-play-valume'));
           player.setUri(settings.SoundUri);
           player.play();

@@ -1,6 +1,6 @@
 import { buildEvents, SUN, MON, THU, FRI } from './westernCalendar.js';
 
-// ایالات متحده: تعطیلات فدرال (تعطیل) و آیین‌ها و روزهای رایج.
+// United States: federal holidays (day off), customs and common observances.
 const RULES = [
   ['fix', 1, 1, 'سال نو (New Year\'s Day) — ۱ ژانویه؛ تعطیل فدرال. شب پیش از آن آتش‌بازی می‌کنند و رژه‌ی گل رز در پاسادنا برگزار می‌شود', true],
   ['nth', 1, 3, MON, 'روز مارتین لوتر کینگ (MLK Day) — سومین دوشنبه‌ی ژانویه؛ بزرگداشت رهبر جنبش حقوق مدنی سیاه‌پوستان آمریکا؛ تعطیل فدرال', true],

@@ -15,7 +15,7 @@ import { REPEATS, daysUntil, normalizeInput, parsePersonal, personalDate, repeat
 import * as sound from './sound.js';
 import * as tahvil from './tahvil.js';
 
-// جهتِ متن: نماد (US/DE/CA) و عبارت‌های لاتین داخل پرانتز در متن راست‌به‌چپ جابه‌جا نشوند
+// Text direction: keep the symbol (US/DE/CA) and Latin phrases in parentheses from being reordered inside right-to-left text
 const evText = (o) => '\u200F' + (/^[A-Z]{2}$/.test(o.symbol) ? '• ' : '') + o.symbol + '\u200F ' + o.event.replace(/\([A-Za-z][^)]*\)/g, '\u2066$&\u2069');
 const player = sound.player;
 
@@ -64,7 +64,7 @@ export class Calendar {
     }
   }
 
-  // کنتراست بالا و متن بزرگ از تنظیمات گنوم خوانده می‌شود و زنده اعمال می‌شود
+  // High contrast and large text are read from GNOME settings and applied live
   _watchAccessibility = () => {
     try {
       const a11y = new Gio.Settings({ schema: 'org.gnome.desktop.a11y.interface' });
@@ -196,15 +196,15 @@ export class Calendar {
     }
   }
 
-  // ←/→ روز، ↑/↓ هفته، PageUp/PageDown ماه، Home امروز (اگر ورودی متن فوکوس دارد دخالت نمی‌کنیم)
+  // ←/→ day, ↑/↓ week, PageUp/PageDown month, Home today (we do not interfere if a text input has focus)
   _onKeyPress = (actor, event) => {
     if (event.get_source() instanceof Clutter.Text) return Clutter.EVENT_PROPAGATE;
-    // جهت روی صفحه از همان منطق چیدمان جدول (_colPosition / _rotate) به‌دست می‌آید
-    const s = this._colPosition(this._rtl, this.schema) === 0 ? 1 : -1; // سمت افزایش روز در ستون‌ها
+    // The on-screen direction comes from the same grid layout logic (_colPosition / _rotate)
+    const s = this._colPosition(this._rtl, this.schema) === 0 ? 1 : -1; // direction in which the day increases across columns
     const rotated = this.schema.get_boolean('rotaton-to-vertical');
-    const mirror = this._rtl ? -1 : 1; // چیدمان افقی در RTL آینه می‌شود
-    const right = rotated ? -7 * mirror : s * mirror; // تغییر روزِ کلید راست
-    const down = rotated ? -s : 7; // تغییر روزِ کلید پایین
+    const mirror = this._rtl ? -1 : 1; // the horizontal layout is mirrored in RTL
+    const right = rotated ? -7 * mirror : s * mirror; // day change for the Right key
+    const down = rotated ? -s : 7; // day change for the Down key
     let delta = 0;
     switch (event.get_key_symbol()) {
       case Clutter.KEY_Left: delta = -right; break;
@@ -266,7 +266,7 @@ export class Calendar {
     this._update();
   }
 
-  // «۹۴ روز تا نوروز ۱۴۰۶ · تحویل ۱:۱۲»: next Nowruz and its equinox time; computed once a day
+  // Nowruz countdown line (days left plus the equinox time): next Nowruz and its equinox time; computed once a day
   _nowruzText = (nowObj) => {
     if (this._nowruzCache?.jd === nowObj.julianDay) return this._nowruzCache.text;
     const n = daysUntil(parsePersonal('1/1 x'), nowObj, 400);
@@ -283,7 +283,7 @@ export class Calendar {
     return text;
   }
 
-  // «۵ روز تا <نام تعطیلی>»: اولین رویداد تعطیل رسمی از امروز تا ۱۳ ماه بعد؛ روزی یک‌بار حساب و نگه‌داری می‌شود
+  // "N days until <holiday>" line: first official holiday from today up to 13 months ahead; computed and cached once a day
   _nextHolidayText = (nowObj) => {
     if (this._holidayCache?.jd === nowObj.julianDay) return this._holidayCache.text;
     let text = '';
@@ -292,7 +292,6 @@ export class Calendar {
       day.julianDay = nowObj.julianDay + i;
       const ev = new Events.Events(day, this.schema).getEvents()[0].find((e) => e.holiday);
       if (!ev) continue;
-      // توضیح داخل پرانتز (مثل «۲۳ سال قبل از هجرت») حذف می‌شود تا جمله در عرض تقویم جا شود؛ باقی کار با ellipsize است
       const short = ev.event.replace(/\s*[(（][^)）]*[)）]/g, '').replace(/\s+/g, ' ').trim();
       text = Str.numbersFormat(i === 0 ? 'امروز تعطیل است: ' + short : i === 1 ? 'فردا تعطیل است: ' + short : i + ' روز تا ' + short);
     }
@@ -300,7 +299,7 @@ export class Calendar {
     return text;
   }
 
-  // «۵ روز تا تولد علی»: رویدادهای شخصیِ 📌‌دار، نزدیک‌ترین‌ها اول (حداکثر ۳)؛ روزی یک‌بار (و با تغییر فهرست) حساب می‌شود
+  // "N days until <personal event>" lines: 📌-marked personal events, nearest first (max 3); computed once a day (and when the list changes)
   _pinnedLines = (nowObj) => {
     const list = this.schema.get_strv('personal-events');
     const sig = nowObj.julianDay + '|' + list.join('\n');
@@ -313,8 +312,8 @@ export class Calendar {
     return lines;
   }
 
-  // جست‌وجوی مناسبت‌ها از اول سال شمسیِ انتخاب‌شده تا پایان سال بعد؛ نتیجه‌ها با کلیک به همان روز می‌روند
-  // shortcut: فقط این دو سال جست‌وجو می‌شود (هر سال حدود ۳۶۵ بار ساخت فهرست رویدادها)
+  // Event search from the start of the selected Jalali year to the end of the next one; clicking a result jumps to that day
+  // shortcut: only these two years are searched (each year builds the event list about 365 times)
   _searchEvents = (query) => {
     const norm = (s) => s.replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/\s+/g, ' ').trim();
     const q = norm(query);
@@ -367,7 +366,7 @@ export class Calendar {
     if (entry.text) run();
   }
 
-  // انتخاب‌گر ماه / سال به‌جای جدول روزها: کلیک روی عنوان، سال ← ماه ← بستن
+  // Month / year picker instead of the day grid: click the title, then year → month → close
   _renderPicker = () => {
     if (this._picker === 'search') return this._renderSearch();
     const children = this.actorRight.get_children();
@@ -613,11 +612,11 @@ export class Calendar {
       }
     }
 
-    // زمان تا تعطیلی بعدی: زیر جدول روزها (فضای خالی زیر تقویم)
+    // ── January
     const nextHoliday = this._nextHolidayText(nowObj);
     if (nextHoliday) {
       const [hl, ht, hw, hh] = this._extraLine(row, 0);
-      // عرض برابر با عرض تقویم، متن راست‌چین؛ اگر طولانی بود کوتاه می‌شود تا تقویم پهن‌تر نشود
+      // Width equal to the calendar width, right-aligned text; truncated if too long so the calendar does not widen
       const holidayLabel = new St.Label({
         text: '🗓 ' + nextHoliday,
         x_expand: true,
@@ -902,7 +901,7 @@ export class Calendar {
         _eventsBox.add(evLabelB);
       }
 
-      let startEdit = null; // پر می‌شود وقتی ورودی افزودن ساخته شد
+      let startEdit = null; // set once the add-entry input is built
       for (let evObj of selectedDateEvents[0]) {
         let evLabel = new St.Label({
           text: Str.numbersFormat(evText(evObj)),
@@ -915,7 +914,7 @@ export class Calendar {
         evLabel.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
         if (evObj.colorKey) evLabel.set_style('color: ' + this.schema.get_string(evObj.colorKey));
         if (!evObj.raw) { _eventsBox.add_child(evLabel); continue; }
-        // رویداد شخصی: ✎ ویرایش (متن به ورودی پایین می‌رود) و ✕ حذف
+        // Personal event: ✎ edit (the text moves to the input below) and ✕ delete
         const raw = evObj.raw;
         const row = new St.BoxLayout({ x_expand: true });
         const iconColor = this.themeID === '-thm1' ? '#2c2c2c' : '#eeeeee';
@@ -932,14 +931,14 @@ export class Calendar {
           this._update();
         }));
         row.add_child(mini('pencil', () => startEdit(raw)));
-        evLabel.set_style((evLabel.style ?? '') + ' min-width: 0;'); // مکان برای دکمه‌ها
+        evLabel.set_style((evLabel.style ?? '') + ' min-width: 0;'); // room for the buttons
         row.add_child(evLabel);
         _eventsBox.add_child(row);
       }
 
 
 
-      // افزودن سریع رویداد شخصی برای روز انتخاب‌شده
+      // Quick add of a personal event for the selected day
       const addRow = new St.BoxLayout({ x_expand: true });
       const addEntry = new St.Entry({ hint_text: 'افزودن رویداد…', x_expand: true, style_class: 'shcalendar-font', style: 'border-radius: 0 0 0 1.4em;' });
       const yearlyBtn = new St.Button({
@@ -958,14 +957,14 @@ export class Calendar {
         pinBtn.child.gicon = pinIcon();
       });
       yearlyBtn.connect('clicked', () => {
-        // چرخه‌ی نوع تکرار: هر سال ← فقط این روز ← هر ماه ← هر هفته ← هر ۱۴ روز ← هر ۳۰ روز
+        // Repeat type cycle: every year → this day only → every month → every week → every 14 days → every 30 days
         this._pevRepeat = REPEATS[(REPEATS.indexOf(this._pevRepeat) + 1) % REPEATS.length];
         yearlyBtn.label = Str.numbersFormat(repeatLabel(this._pevRepeat));
       });
       addEntry.clutter_text.connect('activate', () => {
         let title = addEntry.text.replace(/\s+/g, ' ').trim();
         if (!title) return;
-        // «۱۴:۳۰ @۱h جلسه» ← ساعت و زمان یادآوری در ابتدای متن؛ ارقام فارسی هم پذیرفته می‌شود
+        // Time and reminder lead at the start of the input (e.g. "14:30 @1h title"); Persian digits are accepted too
         title = setPin(normalizeInput(title), this._pevPin);
         const [y, m, d] = this._selectedDateObj.persian;
         const list = this.schema.get_strv('personal-events');
@@ -985,7 +984,7 @@ export class Calendar {
         pinBtn.child.gicon = pinIcon();
         if (p) {
           this._pevRepeat = repeatKey(p);
-          if (!REPEATS.includes(this._pevRepeat)) REPEATS.push(this._pevRepeat); // هر N روزِ سفارشی
+          if (!REPEATS.includes(this._pevRepeat)) REPEATS.push(this._pevRepeat); // custom "every N days"
         }
         yearlyBtn.label = Str.numbersFormat(repeatLabel(this._pevRepeat));
         addEntry.hint_text = 'ویرایش — Enter برای ذخیره (روی روز انتخاب‌شده)';
@@ -995,7 +994,7 @@ export class Calendar {
       addRow.add_child(yearlyBtn);
       addRow.add_child(pinBtn);
       addRow.y_align = Clutter.ActorAlign.END;
-      this.actorLeft.layout_manager.attach(addRow, 0, ++evTopPosition, 1, 1); // چسبیده به لبه‌ی پایین
+      this.actorLeft.layout_manager.attach(addRow, 0, ++evTopPosition, 1, 1); // stuck to the bottom edge
 
 
     } else if (this._selectedTab === 'prayTimes') {
@@ -1015,26 +1014,26 @@ export class Calendar {
 
       {
         const light = this.themeID === '-thm1', mute = light ? '#6b6b73' : '#9a9aa4';
-        // کلید چک‌باکس‌مانند؛ ردیف پایین: «اذان‌گو» (راست) و «بی‌صدا امروز»
+        // Checkbox-like switch; bottom row: "muezzin" (right) and "mute today"
         const toggle = (label, on, onColor, cb) => {
           const b = new St.Button({ child: new St.Label({ text: '\u200F' + (on ? '☑' : '☐') + ' ' + label, style: 'font-size: 11px; color: ' + (on ? onColor : mute) }), style: 'padding: 0 8px;' });
           b.connect('clicked', cb);
           return b;
         };
         const playAzan = this.schema.get_boolean('praytime-play-and-notify');
-        // «بی‌صدا امروز»: فقط صدای اذانِ امروز قطع می‌شود (اعلان متنی می‌ماند)؛ فردا خودکار برمی‌گردد
+        // "Mute today": only today's Azan sound is silenced (the text notification stays); it resets automatically tomorrow
         const mutedToday = this.schema.get_int('praytime-mute-jd') === nowObj.julianDay;
         const toggles = new St.BoxLayout({ x_align: Clutter.ActorAlign.CENTER, style: 'spacing: 6px;' });
         toggles.add_child(toggle('بی‌صدا امروز', mutedToday, '#b50', () => { this.schema.set_int('praytime-mute-jd', mutedToday ? 0 : nowObj.julianDay); this._update(); }));
         toggles.add_child(toggle('اذان‌گو', playAzan, '#05e', () => { this.schema.set_boolean('praytime-play-and-notify', !playAzan); this._update(); }));
         _prayBox_v.add_child(toggles);
-        // سرتیتر: شهر و جهت قبله (از مختصات تنظیمات)
+        // Heading: city and Qibla direction (from the coordinates in settings)
         headRow = new St.BoxLayout({ x_align: Clutter.ActorAlign.CENTER, style: 'spacing: 10px;' });
         headRow.add_child(new St.Label({ text: 'به اُفق ' + this.schema.get_string('praytime-city'), style: 'font-size: 11px; color: #b50' }));
         headRow.add_child(new St.Label({ text: Str.numbersFormat('قبله: ' + qiblaText(this.schema.get_double('praytime-lat'), this.schema.get_double('praytime-lng'))), style: 'font-size: 11px; color: ' + mute }));
       }
 
-      // خط‌زمان خورشید به‌جای جدول: زمان اصلی = روش main؛ «احتیاط» (کمینه برای امساک/طلوع/غروب/نیمه‌شب، بیشینه برای بقیه) کنار آن
+      // Sun timeline instead of the table: main time = the main method; the "precaution" time (minimum for imsak/sunrise/sunset/midnight, maximum for the rest) beside it
       const mainT = (tName) => _prayTimes[azanMethods[1]][tName];
       const ehtiyatT = (tName) => {
         const mins = azanMethods.map((m) => Str.timeStrToMinutes(_prayTimes[m][tName]));
@@ -1054,7 +1053,7 @@ export class Calendar {
         items: sunItems, anchors,
         now: nowObj.julianDay === this._selectedDateObj.julianDay ? nowToMinutes : null,
         light: this.themeID === '-thm1'
-      }), 0); // بالای کنترل‌ها
+      }), 0); // above the controls
       _prayBox_v.insert_child_at_index(headRow, 0);
 
       _scrollBox.add_actor(_prayBox_v);
@@ -1248,7 +1247,7 @@ export class Calendar {
           }
 
           if (this._selectedDateObj.julianDay !== cDateObj.julianDay) {
-            // فاصله‌ی این تاریخ تا روز انتخاب‌شده‌ی تقویم، به روز و هفته
+            // Distance from this date to the calendar's selected day, in days and weeks
             const diff = Math.abs(cDateObj.julianDay - this._selectedDateObj.julianDay);
             const weeks = Math.floor(diff / 7);
             convertedDatesVbox.add(new St.Label({
@@ -1351,7 +1350,7 @@ export class Calendar {
 
         converterVbox.add(convertedDatesVbox);
 
-        // جمع و تفریق روز: «N» روز بعد (یا قبل، با علامت منفی) از روز انتخاب‌شده
+        // Day arithmetic: N days after (or before, with a minus sign) the selected day
         const addEntry = new St.Entry({
           hint_text: 'N روز بعد/قبل از روز انتخاب‌شده (مثلاً ۹۰ یا -۳۰)',
           can_focus: true,
@@ -1401,7 +1400,7 @@ export class Calendar {
 
   }
 
-  // خط‌های زیر جدول (تعطیلی بعدی، 📌ها): در حالت عمودی جدول، «سطر» ستون می‌شود و ردیف‌ها 3..9 پُر است، پس از ردیف ۱۰ شروع می‌کنیم
+  // Lines below the grid (next holiday, 📌 items): in the vertical grid layout a "row" becomes a column and rows 3..9 are used, so we start from row 10
   _extraLine = (row, i) => this.schema.get_boolean('rotaton-to-vertical') ? [0, 10 + i, 7, 1] : [0, row + 1 + i, 7, 1]
 
   _rotate = (a, b, x, y, Schema) => {

@@ -1,9 +1,9 @@
-# make install | uninstall | pack | test
+# make install | uninstall | pack | test | bump V=x.y.z
 UUID  := jalali-panel@javadr.github.io
 EXTS  := $(HOME)/.local/share/gnome-shell/extensions
 FONTS := $(HOME)/.local/share/fonts/jalali-panel
 
-.PHONY: install uninstall pack test
+.PHONY: install uninstall pack test bump
 
 # Install for the running GNOME Shell, then (re)enable it.
 install:
@@ -46,3 +46,7 @@ pack:
 
 test:
 	node tests/personal-events.test.mjs
+
+# Release: set the semver name and bump each folder's build number in metadata.json.
+bump:
+	@node scripts/bump.mjs $(V)

@@ -74,8 +74,6 @@ class App extends Adw.PreferencesPage {
       window.add(this['page' + v[0]]);
 
       this['group' + v[0]] = new Adw.PreferencesGroup({
-        //title: 'تنظیمات ' + v[1],
-        //description: 'ــــــــ',
       });
       this['page' + v[0]].add(this['group' + v[0]]);
 
@@ -419,6 +417,10 @@ class App extends Adw.PreferencesPage {
     this.el['show-austria-events'] = new Gtk.CheckButton({ label: 'مناسبت‌های اتریش (AT)' });
     this.vbox3.append(this.el['show-austria-events']);
     this.schema.bind('show-austria-events', this.el['show-austria-events'], 'active', Gio.SettingsBindFlags.DEFAULT);
+
+    this.el['show-cs-events'] = new Gtk.CheckButton({ label: 'مناسبت‌های علوم کامپیوتر (CS)' });
+    this.vbox3.append(this.el['show-cs-events']);
+    this.schema.bind('show-cs-events', this.el['show-cs-events'], 'active', Gio.SettingsBindFlags.DEFAULT);
 
     this.vbox3.append(new Gtk.Label({ label: '\n\n\n' }));
 
@@ -1039,7 +1041,6 @@ class App extends Adw.PreferencesPage {
     //   this.schema.set_double('praytime-timezone', parseFloat(tzs[this.el['praytime-timezone'].get_active()][0]));
     // });
     // hbox.append(this.el['praytime-timezone']);
-    // hbox.append(new Gtk.Label({ label: '      اختلاف ساعت: ' }));
 
     // let tzEl = new Gtk.Entry({ max_length: 22, width_chars: 22 });
     // tzEl.set_text(this.schema.get_double('praytime-timezone').toString());
@@ -1048,8 +1049,6 @@ class App extends Adw.PreferencesPage {
     //   this.schema.set_double('praytime-timezone', parseFloat(tzEl.text));
     // });
     // hbox.append(tzEl);
-    // hbox.append(new Gtk.Label({ label: '      اختلاف ساعت: ' }));
-    // // let tzEl = this.createTextEntry('praytime-timezone', 'منطقه‌ی زمانی: ');
     // // hbox.append(tzEl.hbox);
     // // if (tzEl.comment) this.vbox5.append(tzEl.comment);
 
@@ -1385,7 +1384,8 @@ class App extends Adw.PreferencesPage {
         'show-germany-events': 'CheckButton',
         'show-us-events': 'CheckButton',
         'show-canada-events': 'CheckButton',
-        'show-austria-events': 'CheckButton'
+        'show-austria-events': 'CheckButton',
+        'show-cs-events': 'CheckButton'
       },
       vbox4: {
         'week-start': 'ComboBoxText',

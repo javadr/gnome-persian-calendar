@@ -1,4 +1,4 @@
-// جهت قبله: زاویه‌ی ساعت‌گرد از شمال (درجه) از مختصات (عرض، طول) به‌سوی کعبه، روی دایره‌ی عظیمه
+// Qibla bearing: clockwise angle from north (degrees) from the (latitude, longitude) coordinates toward the Kaaba, along the great circle
 const KAABA = [21.4225, 39.8262];
 const NAMES = ['شمال', 'شمال شرقی', 'شرق', 'جنوب شرقی', 'جنوب', 'جنوب غربی', 'غرب', 'شمال غربی'];
 const ARROWS = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'];
@@ -11,7 +11,7 @@ export function qiblaBearing(lat, lng) {
   return (Math.atan2(y, x) / r + 360) % 360;
 }
 
-// «↙ جنوب غربی (۲۱۴°)»؛ ارقام لاتین، تبدیل به فارسی با فراخواننده
+// e.g. "↙ southwest (214°)"; Latin digits, converted to Persian by the caller
 export function qiblaText(lat, lng) {
   const b = qiblaBearing(lat, lng);
   const i = Math.round(b / 45) % 8;
