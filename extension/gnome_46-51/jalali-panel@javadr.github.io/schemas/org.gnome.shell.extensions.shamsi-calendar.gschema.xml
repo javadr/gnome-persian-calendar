@@ -239,6 +239,11 @@
       <summary>Display Canada events</summary>
       <description>Display Canada public holidays and observances.</description>
     </key>
+    <key name="show-austria-events" type="b">
+      <default>false</default>
+      <summary>Display Austria events</summary>
+      <description>Display Austria public holidays and observances.</description>
+    </key>
     <!-- calendar table -->
     <key name="reverse-direction" type="b">
       <default>false</default>

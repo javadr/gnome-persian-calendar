@@ -6,6 +6,7 @@ import oldPersianEvents from './events/oldPersianEvents.js';
 import germanEvents from './events/germanEvents.js';
 import usEvents from './events/usEvents.js';
 import canadianEvents from './events/canadianEvents.js';
+import austrianEvents from './events/austrianEvents.js';
 import fastingEvents from './events/fastingEvents.js';
 import personalEvents from './events/personalEvents.js';
 import systemEvents from './events/systemEvents.js';
@@ -41,6 +42,9 @@ Events.prototype = {
     }
     if (this.schema.get_boolean('show-canada-events')) {
       this._eventsList.push(Object.assign(new canadianEvents(Tarikh, this.todayObj), { cat: 'canada' }));
+    }
+    if (this.schema.get_boolean('show-austria-events')) {
+      this._eventsList.push(Object.assign(new austrianEvents(Tarikh, this.todayObj), { cat: 'austria' }));
     }
     if (this.schema.get_boolean('show-fasting')) {
       this._eventsList.push(new fastingEvents(Tarikh, this.todayObj));

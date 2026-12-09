@@ -416,6 +416,10 @@ class App extends Adw.PreferencesPage {
     this.vbox3.append(this.el['show-canada-events']);
     this.schema.bind('show-canada-events', this.el['show-canada-events'], 'active', Gio.SettingsBindFlags.DEFAULT);
 
+    this.el['show-austria-events'] = new Gtk.CheckButton({ label: 'مناسبت‌های اتریش (AT)' });
+    this.vbox3.append(this.el['show-austria-events']);
+    this.schema.bind('show-austria-events', this.el['show-austria-events'], 'active', Gio.SettingsBindFlags.DEFAULT);
+
     this.vbox3.append(new Gtk.Label({ label: '\n\n\n' }));
 
 
@@ -1380,7 +1384,8 @@ class App extends Adw.PreferencesPage {
         'show-old-events': 'CheckButton',
         'show-germany-events': 'CheckButton',
         'show-us-events': 'CheckButton',
-        'show-canada-events': 'CheckButton'
+        'show-canada-events': 'CheckButton',
+        'show-austria-events': 'CheckButton'
       },
       vbox4: {
         'week-start': 'ComboBoxText',
