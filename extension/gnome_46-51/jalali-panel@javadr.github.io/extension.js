@@ -11,6 +11,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import * as MessageTray from 'resource:///org/gnome/shell/ui/messageTray.js';
 
 import { Str, getPrayTimeSetting, lucide } from './otherFunctions.js';
+import { tip } from './tooltip.js';
 import PrayTimes from './PrayTimes.js';
 import * as Tarikh from './Tarikh.js';
 import * as Calendar from './calendar.js';
@@ -182,107 +183,54 @@ const Indicator = GObject.registerClass(
 
 
 
-      // Add preferences button
-      let icon = new St.Icon({
-        gicon: lucide('settings', '#3af'),
-        icon_size: 25,
-        style: 'color: #3af'
+      // Footer: flat monochrome icons for the two actions that are not about dates; both are also in the right-click menu
+      const fg = this._cssThemeID === '-thm1' ? '#2c2c2c' : '#eeeeee';
+      const toggleTheme = () => {
+        this.schema.set_int((isDarkGnomeTheme(this.interface_schema)) ? 'dark-theme-id' : 'light-theme-id', (this._cssThemeID === '-thm1') ? 0 : 1);
+      };
+      // the icon shows the theme the button switches to
+      const themeIcon = this._cssThemeID === '-thm1' ? 'moon' : 'sun';
+      const themeLabel = this._cssThemeID === '-thm1' ? 'تم تاریک' : 'تم روشن';
+      const footerButton = (name, label, onClick) => {
+        const button = new St.Button({
+          child: new St.Icon({ gicon: lucide(name, fg), icon_size: 20 }),
+          reactive: true,
+          can_focus: true,
+          track_hover: true,
+          accessible_name: label,
+          style_class: 'shcalendar-options-button shcalendar-options-button' + this._cssThemeID
+        });
+        button.connect('clicked', onClick);
+        tip(button, label);
+        actionButtons.add_child(button);
+      };
+      footerButton('settings', 'تنظیمات', _arg.openPreferences);
+      footerButton(themeIcon, themeLabel, toggleTheme);
+
+      // Right-click on the panel label: same actions plus copy-date
+      this._ctxMenu = new PopupMenu.PopupMenu(this, 0.5, St.Side.TOP);
+      Main.uiGroup.add_child(this._ctxMenu.actor);
+      this._ctxMenu.actor.hide();
+      Main.panel.menuManager.addMenu(this._ctxMenu);
+      const ctxItem = (name, label, onActivate) => {
+        const item = new PopupMenu.PopupImageMenuItem(label, lucide(name, '#eeeeee'));
+        item.connect('activate', onActivate);
+        (item.actor ?? item).text_direction = Clutter.TextDirection.RTL; // Persian items: icon on the right, text right-aligned
+        this._ctxMenu.addMenuItem(item);
+      };
+      ctxItem('copy', 'کپی تاریخ امروز', () => St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, this._dateText ?? ''));
+      ctxItem(themeIcon, themeLabel, toggleTheme);
+      this._ctxMenu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+      ctxItem('settings', 'تنظیمات', _arg.openPreferences);
+      // PanelMenu.Button's own 'event' handler would toggle the calendar popup, so intercept the secondary button first
+      // GNOME 49+ toggles the calendar from a Clutter.ClickGesture on any button; restrict it to the primary one
+      if (this._clickGesture) this._clickGesture.required_button = Clutter.BUTTON_PRIMARY;
+      this.connect('event', (_actor, event) => {
+        if (event.type() !== Clutter.EventType.BUTTON_PRESS || event.get_button() !== Clutter.BUTTON_SECONDARY) return Clutter.EVENT_PROPAGATE;
+        this.menu.close();
+        this._ctxMenu.toggle();
+        return Clutter.EVENT_STOP;
       });
-      let preferencesIcon = new St.Button({
-        child: icon,
-        reactive: true,
-        can_focus: true,
-        style_class: 'shcalendar-options-button shcalendar-options-button' + this._cssThemeID
-      });
-      preferencesIcon.connect('clicked', _arg.openPreferences);
-      actionButtons.add_child(preferencesIcon);
-
-
-
-
-
-      // Add Nowrooz button
-      icon = new St.Icon({
-        gicon: lucide('star', '#c55'),
-        icon_size: 25,
-        style: 'color: #c55'
-      });
-
-      let nowroozIcon = new St.Button({
-        child: icon,
-        reactive: true,
-        can_focus: true,
-        style_class: 'shcalendar-options-button shcalendar-options-button' + this._cssThemeID
-      });
-      nowroozIcon.connect('clicked', function () {
-        // let month_delta = 12 - dateObj.persianMonth;
-        // let day_delta, nowrooz = '';
-        // if (month_delta >= 6) {
-        //   day_delta = 31 - dateObj.persianDay;
-        // } else {
-        //   day_delta = 30 - dateObj.persianDay;
-        // }
-        // if (dateObj.persianMonth !== 12) nowrooz += month_delta + ' ماه و ';
-        // if (day_delta !== 0) {
-        //   nowrooz += day_delta + ' روز مانده به ';
-        //   nowrooz += 'نوروز سال ' + (dateObj.persianYear + 1);
-        // }
-
-        let text = Str.numbersFormat(tahvil.tahvilData(dateObj.persianYear + ((dateObj.persianMonth === 1) ? 0 : 1)).text);
-
-        bottomBarLabel.set_text(text);
-        // notify(text);
-      });
-      actionButtons.add_child(nowroozIcon);
-
-
-
-
-
-      // Add Theme button
-      let icon4 = new St.Icon({
-        gicon: lucide('moon', '#c60'),
-        icon_size: 25,
-        style: 'color: #c60'
-      });
-      let themeIcon = new St.Button({
-        child: icon4,
-        reactive: true,
-        can_focus: true,
-        style_class: 'shcalendar-options-button shcalendar-options-button' + this._cssThemeID
-      });
-      themeIcon.connect('clicked', () => {
-        this.schema.set_int(
-          (isDarkGnomeTheme(this.interface_schema)) ? 'dark-theme-id' : 'light-theme-id',
-          (this._cssThemeID === '-thm1') ? 0 : 1
-        );
-      });
-      actionButtons.add_child(themeIcon);
-
-
-
-
-
-      // Add refresh button
-      let icon3 = new St.Icon({
-        gicon: lucide('refresh-cw', '#0c9'),
-        icon_size: 25,
-        style: 'color: #0c9'
-      });
-      let todayIcon = new St.Button({
-        child: icon3,
-        reactive: true,
-        can_focus: true,
-        style_class: 'shcalendar-options-button shcalendar-options-button' + this._cssThemeID
-      });
-      todayIcon.connect('clicked', function () {
-        that._calendar._selectedDateObj.setNow();
-        that._calendar._picker = null;
-        that._calendar._update();
-      });
-      actionButtons.add_child(todayIcon);
-
-
 
       actionButtons.add_child(bottomBarLabel);
 
@@ -417,7 +365,7 @@ const Indicator = GObject.registerClass(
 
     // یادآوری رویدادهای شخصی: ساعت‌دارها از `reminder-minutes` دقیقه قبل (یا @N خودِ رویداد) تا لحظه‌ی شروع،
     // بدون ساعت فقط اگر @N دارند (شروع = ۹ صبح)؛ هر رخداد فقط یک‌بار
-    // "N days to X": next holiday, Nowruz (within 45 days), pinned events (nearest 3) and any other personal event within 7 days.
+    // "N days to X": next holiday, Nowruz (Esfand only), pinned events (nearest 3) and any other personal event within 7 days.
     // Posted once per day (first minute tick) and kept in the notification list.
     checkUpcoming() {
       const today = new Tarikh.TarikhObject();
@@ -426,7 +374,7 @@ const Indicator = GObject.registerClass(
       const when = (n, title) => Str.numbersFormat(n === 0 ? 'امروز: ' + title : n === 1 ? 'فردا: ' + title : n + ' روز تا ' + title);
       const lines = [this._calendar._nextHolidayText(today)];
       const nowruz = daysUntil(parsePersonal('1/1 x'), today, 60);
-      if (nowruz !== null && nowruz > 0 && nowruz <= 45) lines.push(when(nowruz, 'نوروز'));
+      if (nowruz !== null && nowruz > 0 && today.persianMonth === 12) lines.push(when(nowruz, 'نوروز'));
       lines.push(...this._calendar._pinnedLines(today));
       for (const p of this.schema.get_strv('personal-events').map(parsePersonal).filter((p) => p && !p.pin)) {
         const n = daysUntil(p, today, 7);
@@ -708,6 +656,7 @@ export default class JalaliPanelExtension extends Extension {
     _unRtl?.(); _unRtl = null;
     _unpatchDateMenu?.();
     _unpatchDateMenu = null;
+    _indicator?._ctxMenu?.destroy();
     _indicator?.destroy();
 
     // one-shot timers may already have fired; removing a dead id logs a critical

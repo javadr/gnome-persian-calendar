@@ -826,7 +826,7 @@ class App {
 
     g = this._group(page.about, 'پیوندها');
     [
-      ['کد منبع و دریافت (این فورک)', 'https://github.com/javadr/jalali-panel-calendar'],
+      ['کد منبع و دریافت', 'https://github.com/javadr/jalali-panel-calendar'],
       ['گزارش مشکل یا پیشنهاد', 'https://github.com/javadr/jalali-panel-calendar/issues'],
     ].forEach(([title, url]) => {
       const row = new Adw.ActionRow({ title, subtitle: url, use_markup: false, activatable: true });

@@ -4,10 +4,12 @@ import Pango from 'gi://Pango';
 import Gio from 'gi://Gio';
 
 import { Str, getPrayTimeSetting, lucide } from './otherFunctions.js';
+import { tip } from './tooltip.js';
 import PrayTimes from './PrayTimes.js';
 import * as Tarikh from './Tarikh.js';
 import * as Events from './Events.js';
 import * as systemCalendar from './systemCalendar.js';
+import * as tahvil from './tahvil.js';
 import { buildSunTimeline } from './sunTimeline.js';
 import { qiblaText } from './qibla.js';
 import { REPEATS, daysUntil, normalizeInput, parsePersonal, personalDate, repeatKey, repeatLabel, setPin } from './events/personalEvents.js';
@@ -95,24 +97,24 @@ export class Calendar {
     const iconColor = this.cssThemeID === '-thm1' ? '#2c2c2c' : '#eeeeee';
     if (this._rtl) {
       icon = new St.Icon({ gicon: lucide('chevrons-right', iconColor) });
-      rightButton = new St.Button({ style_class: style, child: icon });
-      rightButton.connect('clicked', this._onPrevYearButtonClicked);
+      rightButton = new St.Button({ style_class: style, y_align: Clutter.ActorAlign.CENTER, child: icon });
+      rightButton.connect('clicked', this._onPrevYearButtonClicked); tip(rightButton, 'سال قبل');
     } else {
       icon = new St.Icon({ gicon: lucide('chevrons-left', iconColor) });
-      rightButton = new St.Button({ style_class: style, child: icon });
-      rightButton.connect('clicked', this._onNextYearButtonClicked);
+      rightButton = new St.Button({ style_class: style, y_align: Clutter.ActorAlign.CENTER, child: icon });
+      rightButton.connect('clicked', this._onNextYearButtonClicked); tip(rightButton, 'سال بعد');
     }
     icon.set_icon_size(16);
     this._topBox.add_child(rightButton);
 
     if (this._rtl) {
       icon = new St.Icon({ gicon: lucide('chevron-right', iconColor) });
-      rightButton = new St.Button({ style_class: style, child: icon });
-      rightButton.connect('clicked', this._onPrevMonthButtonClicked);
+      rightButton = new St.Button({ style_class: style, y_align: Clutter.ActorAlign.CENTER, child: icon });
+      rightButton.connect('clicked', this._onPrevMonthButtonClicked); tip(rightButton, 'ماه قبل');
     } else {
       icon = new St.Icon({ gicon: lucide('chevron-left', iconColor) });
-      rightButton = new St.Button({ style_class: style, child: icon });
-      rightButton.connect('clicked', this._onNextMonthButtonClicked);
+      rightButton = new St.Button({ style_class: style, y_align: Clutter.ActorAlign.CENTER, child: icon });
+      rightButton.connect('clicked', this._onNextMonthButtonClicked); tip(rightButton, 'ماه بعد');
     }
     icon.set_icon_size(16);
     this._topBox.add_child(rightButton);
@@ -131,9 +133,22 @@ export class Calendar {
     });
     this._topBox.add_child(this._monthLabel);
 
+    const todayIcon = new St.Icon({ gicon: lucide('calendar-check', iconColor) });
+    todayIcon.set_icon_size(16);
+    const todayBtn = new St.Button({ style_class: style, y_align: Clutter.ActorAlign.CENTER, child: todayIcon, accessible_name: 'امروز' });
+    tip(todayBtn, 'امروز');
+    this._todayBtn = todayBtn;
+    todayBtn.connect('clicked', () => {
+      this._selectedDateObj.setNow();
+      this._picker = null;
+      this._update();
+    });
+    this._topBox.add_child(todayBtn);
+
     const searchIcon = new St.Icon({ gicon: lucide('search', iconColor) });
     searchIcon.set_icon_size(16);
-    const searchBtn = new St.Button({ style_class: style, child: searchIcon });
+    const searchBtn = new St.Button({ style_class: style, y_align: Clutter.ActorAlign.CENTER, child: searchIcon });
+    tip(searchBtn, 'جست‌وجو');
     searchBtn.connect('clicked', () => {
       this._picker = (this._picker === 'search') ? null : 'search';
       this._update();
@@ -143,24 +158,24 @@ export class Calendar {
     let leftButton = null;
     if (this._rtl) {
       icon = new St.Icon({ gicon: lucide('chevron-left', iconColor) });
-      leftButton = new St.Button({ style_class: style, child: icon });
-      leftButton.connect('clicked', this._onNextMonthButtonClicked);
+      leftButton = new St.Button({ style_class: style, y_align: Clutter.ActorAlign.CENTER, child: icon });
+      leftButton.connect('clicked', this._onNextMonthButtonClicked); tip(leftButton, 'ماه بعد');
     } else {
       icon = new St.Icon({ gicon: lucide('chevron-right', iconColor) });
-      leftButton = new St.Button({ style_class: style, child: icon });
-      leftButton.connect('clicked', this._onPrevMonthButtonClicked);
+      leftButton = new St.Button({ style_class: style, y_align: Clutter.ActorAlign.CENTER, child: icon });
+      leftButton.connect('clicked', this._onPrevMonthButtonClicked); tip(leftButton, 'ماه قبل');
     }
     icon.set_icon_size(16);
     this._topBox.add_child(leftButton);
 
     if (this._rtl) {
       icon = new St.Icon({ gicon: lucide('chevrons-left', iconColor) });
-      leftButton = new St.Button({ style_class: style, child: icon });
-      leftButton.connect('clicked', this._onNextYearButtonClicked);
+      leftButton = new St.Button({ style_class: style, y_align: Clutter.ActorAlign.CENTER, child: icon });
+      leftButton.connect('clicked', this._onNextYearButtonClicked); tip(leftButton, 'سال بعد');
     } else {
       icon = new St.Icon({ gicon: lucide('chevrons-right', iconColor) });
-      leftButton = new St.Button({ style_class: style, child: icon });
-      leftButton.connect('clicked', this._onPrevYearButtonClicked);
+      leftButton = new St.Button({ style_class: style, y_align: Clutter.ActorAlign.CENTER, child: icon });
+      leftButton.connect('clicked', this._onPrevYearButtonClicked); tip(leftButton, 'سال قبل');
     }
     icon.set_icon_size(16);
     this._topBox.add_child(leftButton);
@@ -258,6 +273,23 @@ export class Calendar {
     if (m === 12 && d === 30) d = 29;
     this._selectedDateObj.persian = [y + 1, m, d];
     this._update();
+  }
+
+  // «۹۴ روز تا نوروز ۱۴۰۶ · تحویل ۱:۱۲»: next Nowruz and its equinox time; computed once a day
+  _nowruzText = (nowObj) => {
+    if (this._nowruzCache?.jd === nowObj.julianDay) return this._nowruzCache.text;
+    const n = daysUntil(parsePersonal('1/1 x'), nowObj, 400);
+    let text = '';
+    // Only in Esfand (or on Nowruz itself); other months stay quiet, see the pin/personal-event countdowns instead
+    if (n !== null && (nowObj.persianMonth === 12 || n === 0)) {
+      const year = nowObj.persianYear + (n === 0 ? 0 : 1);
+      const data = tahvil.tahvilData(year).data;
+      const title = 'نوروز ' + year;
+      text = Str.numbersFormat((n === 0 ? 'امروز: ' + title : n === 1 ? 'فردا: ' + title : n + ' روز تا ' + title) +
+        (data ? ' · تحویل ' + (data[0] === 1 ? '' : data[0] + ' اسفند ') + data[1] + ':' + String(data[2]).padStart(2, '0') : ''));
+    }
+    this._nowruzCache = { jd: nowObj.julianDay, text };
+    return text;
   }
 
   // «۵ روز تا <نام تعطیلی>»: اولین رویداد تعطیل رسمی از امروز تا ۱۳ ماه بعد؛ روزی یک‌بار حساب و نگه‌داری می‌شود
@@ -409,6 +441,10 @@ export class Calendar {
     this.actorLeft.destroy_all_children();
     let selectedDateStyleClass = '';
     let nowObj = new Tarikh.TarikhObject();
+    // dimmed and inert while the selected day is already today
+    const onToday = this._selectedDateObj.julianDay === nowObj.julianDay;
+    this._todayBtn.reactive = !onToday;
+    this._todayBtn.set_style(onToday ? 'opacity: 0.2;' : '');
 
 
     this._monthLabel.text = '« ' + Tarikh.mName.shamsi[this._selectedDateObj.persianMonth] + ' ' +
@@ -616,7 +652,21 @@ export class Calendar {
       this.actorRight.layout_manager.attach(holidayLabel, hl, ht, hw, hh);
     }
 
-    let pinIdx = nextHoliday ? 1 : 0;
+    const nowruz = this._nowruzText(nowObj);
+    if (nowruz) {
+      const [nl, nt, nw, nh] = this._extraLine(row, nextHoliday ? 1 : 0);
+      const nowruzLabel = new St.Label({
+        text: '🌱 ' + nowruz,
+        x_expand: true,
+        x_align: Clutter.ActorAlign.FILL,
+        style: 'font-size: 0.9em; text-align: right;',
+        style_class: 'shcalendar-txt-orange' + this.cssThemeID
+      });
+      nowruzLabel.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+      this.actorRight.layout_manager.attach(nowruzLabel, nl, nt, nw, nh);
+    }
+
+    let pinIdx = (nextHoliday ? 1 : 0) + (nowruz ? 1 : 0);
     for (const text of this._pinnedLines(nowObj)) {
       const [pl, pt, pw, ph] = this._extraLine(row, pinIdx++);
       const pinLabel = new St.Label({
@@ -899,6 +949,7 @@ export class Calendar {
           ic.set_icon_size(14);
           const b = new St.Button({ child: ic, style: 'padding: 2px 5px;', style_class: 'shcalendar-tab shcalendar-tab' + this.cssThemeID });
           b.connect('clicked', cb);
+          tip(b, name === 'x' ? 'حذف' : 'ویرایش');
           return b;
         };
         row.add_child(mini('x', () => {
@@ -924,6 +975,7 @@ export class Calendar {
         style: 'border-radius: 0 0 1.4em 0;',
         style_class: 'shcalendar-tab shcalendar-tab' + this.cssThemeID
       });
+      tip(pinBtn, 'سنجاق');
       pinBtn.connect('clicked', () => {
         this._pevPin = !this._pevPin;
         pinBtn.child.gicon = pinIcon();

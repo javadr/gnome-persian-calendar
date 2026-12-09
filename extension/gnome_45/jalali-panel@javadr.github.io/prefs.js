@@ -1320,7 +1320,7 @@ class App extends Adw.PreferencesPage {
     this.vbox6.append(resetBtn);
 
     this.vbox7.append(new Gtk.Label({
-      label: 'کد منبع و دریافت (این فورک):\n<a href="https://github.com/javadr/jalali-panel-calendar">https://github.com/javadr/jalali-panel-calendar</a>\n\nگزارش مشکل یا پیشنهاد:\n<a href="https://github.com/javadr/jalali-panel-calendar/issues">https://github.com/javadr/jalali-panel-calendar/issues</a>',
+      label: 'کد منبع و دریافت:\n<a href="https://github.com/javadr/jalali-panel-calendar">https://github.com/javadr/jalali-panel-calendar</a>\n\nگزارش مشکل یا پیشنهاد:\n<a href="https://github.com/javadr/jalali-panel-calendar/issues">https://github.com/javadr/jalali-panel-calendar/issues</a>',
       use_markup: true
     }));
   }
