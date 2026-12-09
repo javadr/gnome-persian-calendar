@@ -18,6 +18,7 @@ import * as Tarikh from './Tarikh.js';
 import * as Calendar from './calendar.js';
 import * as Events from './Events.js';
 import * as tahvil from './tahvil.js';
+import { createRuzCard } from './ruzCard.js';
 import * as sound from './sound.js';
 import * as systemCalendar from './systemCalendar.js';
 import { patchDateMenuEvents, rtlShellMessages } from './shellEvents.js';
@@ -218,21 +219,22 @@ const Indicator = GObject.registerClass(
       Main.uiGroup.add_child(this._ctxMenu.actor);
       this._ctxMenu.actor.hide();
       Main.panel.menuManager.addMenu(this._ctxMenu);
-      const ctxItem = (name, label, onActivate) => {
-        const item = new PopupMenu.PopupImageMenuItem(label, lucide(name, '#eeeeee'));
-        item.connect('activate', onActivate);
-        // Persian items: icon on the right, text right-aligned beside it
-        if (isRtl()) { // English keeps the default LTR layout
-          const box = item.actor ?? item;
-          box.remove_child(item._icon); box.add_child(item._icon);
-          item.label.set({ x_expand: true, x_align: Clutter.ActorAlign.END });
-        }
-        this._ctxMenu.addMenuItem(item);
-      };
-      ctxItem('copy', T('کپی تاریخ امروز'), () => St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, this._dateText ?? ''));
-      ctxItem(themeIcon, themeLabel, toggleTheme);
-      this._ctxMenu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
-      ctxItem('settings', T('تنظیمات'), _arg.openPreferences);
+      // Right-click card ("Ruz"): day-first glance, see ruzCard.js; the old menu actions live in its footer
+      const ruz = createRuzCard({
+        schema: this.schema,
+        themeId: this._cssThemeID,
+        prayTimes: this.NewPrayTimes,
+        nextHolidayText: (d) => this._calendar._nextHolidayText(d),
+        pinnedLines: (d) => this._calendar._pinnedLines(d),
+        actions: [
+          ['copy', T('کپی تاریخ امروز'), () => { St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, this._dateText ?? ''); this._ctxMenu.close(); }],
+          [themeIcon, themeLabel, () => { this._ctxMenu.close(); toggleTheme(); }],
+          ['settings', T('تنظیمات'), () => { this._ctxMenu.close(); _arg.openPreferences(); }],
+          ['calendar-days', T('تقویم'), () => { this._ctxMenu.close(); this.menu.open(); }],
+        ],
+      });
+      this._ctxMenu.addMenuItem(ruz.item);
+      this._ctxMenu.connect('open-state-changed', (_m, isOpen) => { if (isOpen) ruz.refresh(); });
       // PanelMenu.Button's own 'event' handler would toggle the calendar popup, so intercept the secondary button first
       // GNOME 49+ toggles the calendar from a Clutter.ClickGesture on any button; restrict it to the primary one
       if (this._clickGesture) this._clickGesture.required_button = Clutter.BUTTON_PRIMARY;

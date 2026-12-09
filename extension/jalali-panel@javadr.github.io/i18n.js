@@ -16,7 +16,7 @@ export const T = (fa) => (L.ui === 'en' ? (EN[fa] ?? fa) : fa);
 
 const EN = {
   'سال قبل': 'Previous year', 'سال بعد': 'Next year', 'ماه قبل': 'Previous month', 'ماه بعد': 'Next month',
-  'امروز': 'Today', 'جست‌وجو': 'Search', '٪': '%', 'نوروز ': 'Nowruz ',
+  'تقویم': 'Calendar', 'امروز': 'Today', 'جست‌وجو': 'Search', '٪': '%', 'نوروز ': 'Nowruz ',
   'امروز: ': 'Today: ', 'فردا: ': 'Tomorrow: ', ' روز تا ': ' days until ', ' · تحویل ': ' · equinox ', ' اسفند ': ' Esfand ',
   'امروز تعطیل است: ': 'Holiday today: ', 'فردا تعطیل است: ': 'Holiday tomorrow: ',
   'جست‌وجوی مناسبت‌ها': 'Search events', 'نام مناسبت…': 'Event name…', 'موردی پیدا نشد': 'Nothing found',
