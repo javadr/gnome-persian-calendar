@@ -402,9 +402,9 @@ class App extends Adw.PreferencesPage {
     this.vbox3.append(this.el['show-old-events']);
     this.schema.bind('show-old-events', this.el['show-old-events'], 'active', Gio.SettingsBindFlags.DEFAULT);
 
-    this.el['show-germany-events'] = new Gtk.CheckButton({ label: 'مناسبت‌های آلمان (DE)' });
-    this.vbox3.append(this.el['show-germany-events']);
-    this.schema.bind('show-germany-events', this.el['show-germany-events'], 'active', Gio.SettingsBindFlags.DEFAULT);
+    this.el['show-cs-events'] = new Gtk.CheckButton({ label: 'مناسبت‌های علوم کامپیوتر (CS)' });
+    this.vbox3.append(this.el['show-cs-events']);
+    this.schema.bind('show-cs-events', this.el['show-cs-events'], 'active', Gio.SettingsBindFlags.DEFAULT);
 
     this.el['show-us-events'] = new Gtk.CheckButton({ label: 'مناسبت‌های ایالات متحده (US)' });
     this.vbox3.append(this.el['show-us-events']);
@@ -414,13 +414,13 @@ class App extends Adw.PreferencesPage {
     this.vbox3.append(this.el['show-canada-events']);
     this.schema.bind('show-canada-events', this.el['show-canada-events'], 'active', Gio.SettingsBindFlags.DEFAULT);
 
+    this.el['show-germany-events'] = new Gtk.CheckButton({ label: 'مناسبت‌های آلمان (DE)' });
+    this.vbox3.append(this.el['show-germany-events']);
+    this.schema.bind('show-germany-events', this.el['show-germany-events'], 'active', Gio.SettingsBindFlags.DEFAULT);
+
     this.el['show-austria-events'] = new Gtk.CheckButton({ label: 'مناسبت‌های اتریش (AT)' });
     this.vbox3.append(this.el['show-austria-events']);
     this.schema.bind('show-austria-events', this.el['show-austria-events'], 'active', Gio.SettingsBindFlags.DEFAULT);
-
-    this.el['show-cs-events'] = new Gtk.CheckButton({ label: 'مناسبت‌های علوم کامپیوتر (CS)' });
-    this.vbox3.append(this.el['show-cs-events']);
-    this.schema.bind('show-cs-events', this.el['show-cs-events'], 'active', Gio.SettingsBindFlags.DEFAULT);
 
     this.vbox3.append(new Gtk.Label({ label: '\n\n\n' }));
 

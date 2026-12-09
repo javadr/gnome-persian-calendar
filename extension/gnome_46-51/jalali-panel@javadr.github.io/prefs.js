@@ -123,11 +123,11 @@ class App {
     this._switch(g, 'show-islamic-events', 'هجری قمری', 'مناسبت‌های رسمی کشور').add_suffix(this._infoBtn('islamic'));
     this._switch(g, 'show-gregorian-events', 'میلادی (جهانی)', 'مناسبت‌های رسمی کشور').add_suffix(this._infoBtn('gregorian'));
     this._switch(g, 'show-old-events', 'ایران باستان', 'مناسبت‌های غیر رسمی').add_suffix(this._infoBtn('old'));
-    this._switch(g, 'show-germany-events', 'آلمان (DE)', 'تعطیلات سراسری و ایالتی، ایام کلیسایی و کارناوال').add_suffix(this._infoBtn('germany'));
+    this._switch(g, 'show-cs-events', 'علوم کامپیوتر (CS)', 'تاریخ رایانه و هوش مصنوعی: اختراع‌ها، زادروز پیشگامان، رویدادها و روزهای جهانی').add_suffix(this._infoBtn('cs'));
     this._switch(g, 'show-us-events', 'ایالات متحده (US)', 'تعطیلات فدرال، آیین‌ها و ساعت تابستانی').add_suffix(this._infoBtn('us'));
     this._switch(g, 'show-canada-events', 'کانادا (CA)', 'تعطیلات فدرال و استانی و آیین‌های ملی').add_suffix(this._infoBtn('canada'));
+    this._switch(g, 'show-germany-events', 'آلمان (DE)', 'تعطیلات سراسری و ایالتی، ایام کلیسایی و کارناوال').add_suffix(this._infoBtn('germany'));
     this._switch(g, 'show-austria-events', 'اتریش (AT)', 'تعطیلات سراسری و ایالتی، ایام کلیسایی و فاشینگ').add_suffix(this._infoBtn('austria'));
-    this._switch(g, 'show-cs-events', 'علوم کامپیوتر (CS)', 'تاریخ رایانه و هوش مصنوعی: اختراع‌ها، زادروز پیشگامان، رویدادها و روزهای جهانی').add_suffix(this._infoBtn('cs'));
     this._switch(g, 'show-fasting', 'روزه (☽)', 'روزهای ماه رمضان، ایام‌البیض (۱۳ تا ۱۵ هر ماه قمری) و دوشنبه/پنج‌شنبه‌ی مستحب');
     this._switch(g, 'show-system-events', 'تقویم سیستم (◈)', 'رویدادهای GNOME Calendar / Evolution و حساب‌های آنلاین، فقط‌خواندنی');
 
