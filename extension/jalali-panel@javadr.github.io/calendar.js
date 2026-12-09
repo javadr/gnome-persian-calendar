@@ -53,8 +53,11 @@ export class Calendar {
       layout_manager: new Clutter.GridLayout(),
       reactive: true
     });
-    this.actor.layout_manager.attach(this.actorLeft, 0, 0, 1, 1);
-    this.actor.layout_manager.attach(this.actorRight, 1, 0, 1, 1);
+    // actorRight = month grid, actorLeft = date box + tabs. RTL: grid on the right; LTR (English): grid on the left, mirroring margins
+    const ltr = !isRtl();
+    this.actor.layout_manager.attach(this.actorLeft, ltr ? 1 : 0, 0, 1, 1);
+    this.actor.layout_manager.attach(this.actorRight, ltr ? 0 : 1, 0, 1, 1);
+    if (ltr) this.actorRight.style = 'margin: 1em 0 0.5em 1em;';
 
     this.actorRight.connect('scroll-event', this._onScroll);
     this.actor.can_focus = true;
@@ -454,7 +457,7 @@ export class Calendar {
       });
       {
         let [left, top, width, height] = this._rotate(
-          Math.abs(this._colPosition(this._gridRtl, this.schema) - ((7 + i - weekStart) % 7)),
+          this._weekOff() + Math.abs(this._colPosition(this._gridRtl, this.schema) - ((7 + i - weekStart) % 7)),
           1, 1, 1,
           this.schema
         );
@@ -625,7 +628,7 @@ export class Calendar {
 
       {
         let [left, top, width, height] = this._rotate(
-          Math.abs(this._colPosition(this._gridRtl, this.schema) - ((7 + iterObj.dayOfWeek - weekStart) % 7)),
+          this._weekOff() + Math.abs(this._colPosition(this._gridRtl, this.schema) - ((7 + iterObj.dayOfWeek - weekStart) % 7)),
           row,
           1,
           1,
@@ -644,7 +647,7 @@ export class Calendar {
           style_class: 'shcalendar-day-heading shcalendar-day-heading' + this.cssThemeID + ' shcalendar-week-number',
           y_align: Clutter.ActorAlign.CENTER
         });
-        const [wl, wt, ww, wh] = this._rotate(7, row, 1, 1, this.schema);
+        const [wl, wt, ww, wh] = this._rotate(this._weekOff() ? 0 : 7, row, 1, 1, this.schema);
         this.actorRight.layout_manager.attach(weekLabel, wl, wt, ww, wh);
       }
 
@@ -1504,7 +1507,10 @@ export class Calendar {
 
 
   // Lines below the grid (next holiday, 📌 items): in the vertical grid layout a "row" becomes a column and rows 3..9 are used, so we start from row 10
-  _extraLine = (row, i) => this.schema.get_boolean('rotaton-to-vertical') ? [0, 10 + i, 7, 1] : [0, row + 1 + i, 7, 1]
+  // English (LTR): the week-number column sits on the left, so day columns shift right by one
+  _weekOff = () => (!this._rtl && !this.schema.get_boolean('rotaton-to-vertical')) ? 1 : 0;
+
+  _extraLine = (row, i) => this.schema.get_boolean('rotaton-to-vertical') ? [0, 10 + i, 7, 1] : [0, row + 1 + i, 7 + this._weekOff(), 1]
 
   _rotate = (a, b, x, y, Schema) => {
     return (Schema.get_boolean('rotaton-to-vertical')) ? [7 - b, 8 - a + 1, y, x] : [a, b, x, y];

@@ -13,6 +13,6 @@
   "url": "https://github.com/javadr/jalali-panel-calendar",
   "uuid": "jalali-panel@javadr.github.io",
   "settings-schema": "org.gnome.shell.extensions.shamsi-calendar",
-  "version": 114,
-  "version-name": "1.2.2"
+  "version": 115,
+  "version-name": "1.2.3"
 }

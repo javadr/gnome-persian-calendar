@@ -244,6 +244,9 @@ const Indicator = GObject.registerClass(
       });
 
       actionButtons.add_child(bottomBarLabel);
+      // English (LTR): the text goes left, the icon buttons move to the right
+      if (!isRtl()) actionButtons.set_child_at_index(bottomBarLabel, 0);
+      if (!isRtl()) bottomBarLabel.x_align = Clutter.ActorAlign.START;
 
 
 
