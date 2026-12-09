@@ -2,8 +2,6 @@
 
 Persian (Jalali/Shamsi) calendar, prayer times and Azan for the GNOME top bar (تقویم هجری‌شمسی، اوقات شرعی و اذان). Extension uuid: `jalali-panel@javadr.github.io`.
 
-> A fork of [SCR-IR/gnome-shamsi-calendar](https://github.com/SCR-IR/gnome-shamsi-calendar) (GPL-3.0).
-
 ![Screenshot](Screenshot.gif)
 
 ## Features
@@ -105,7 +103,7 @@ make install
 
 ## Compatibility
 
-GNOME Shell 46 – 51 (`extension/jalali-panel@javadr.github.io`). GNOME 45 is no longer supported.
+GNOME Shell 46 – 51 (`extension/jalali-panel@javadr.github.io`).
 
 ## Development
 
@@ -114,4 +112,4 @@ GNOME Shell 46 – 51 (`extension/jalali-panel@javadr.github.io`). GNOME 45 is n
 - After editing the gschema XML, recompile it: `glib-compile-schemas extension/jalali-panel@javadr.github.io/schemas/` (`make install` does this too).
 - Logs: `journalctl /usr/bin/gnome-shell | rg 'jalali-panel@javadr.github.io'`
 
-License: GPL-3.0
+License: GPL-3.0. A fork of [SCR-IR/gnome-shamsi-calendar](https://github.com/SCR-IR/gnome-shamsi-calendar).
