@@ -4,6 +4,7 @@ import GLib from 'gi://GLib';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import { Str } from './otherFunctions.js';
+import { T } from './i18n.js';
 import * as Tarikh from './Tarikh.js';
 import * as Events from './Events.js';
 
@@ -20,7 +21,7 @@ export function patchDateMenuEvents(schema) {
       const noon = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 12);
       const list = new Events.Events(new Tarikh.TarikhObject(noon.getTime()), schema).getEvents()[0]
         .filter((e) => !e.quiet && e.symbol !== '◈') // ◈ = the system calendar itself; avoid duplicates
-        .map((e) => Str.numbersFormat(e.symbol + ' ' + e.event.trim().split(' — ')[0] + (e.holiday ? ' (تعطیل)' : '')));
+        .map((e) => Str.numbersFormat(e.symbol + ' ' + e.event.trim().split(' — ')[0] + (e.holiday ? T(' (تعطیل)') : '')));
       cache.set(key, list);
     }
     return cache.get(key);

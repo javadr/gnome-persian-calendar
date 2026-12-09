@@ -609,10 +609,23 @@ var is_islamic_leap = (iY) => {
   }
 }
 
+import { L } from './i18n.js';
+
+const EN_MONTHS = {
+  shamsi: ['', 'Farvardin', 'Ordibehesht', 'Khordad', 'Tir', 'Mordad', 'Shahrivar', 'Mehr', 'Aban', 'Azar', 'Dey', 'Bahman', 'Esfand'],
+  ghamari: ['', 'Muharram', 'Safar', "Rabi' I", "Rabi' II", 'Jumada I', 'Jumada II', 'Rajab', "Sha'ban", 'Ramadan', 'Shawwal', "Dhu al-Qi'dah", 'Dhu al-Hijjah'],
+};
+
+// shamsi/ghamari/miladi follow the calendar language (getters, so a language change is picked up)
 var mName = {
+  get shamsi() { return L.cal === 'en' ? EN_MONTHS.shamsi : FA_MONTHS.shamsi; },
+  get ghamari() { return L.cal === 'en' ? EN_MONTHS.ghamari : FA_MONTHS.ghamari; },
+  get miladi() { return L.cal === 'en' ? this.miladiEn : FA_MONTHS.miladi; },
+  miladiEn: ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+};
+const FA_MONTHS = {
   shamsi: ['', 'فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'],
   ghamari: ['', 'محرم', 'صفر', 'ربیع‌الاول', 'ربیع‌الثانی', 'جمادی‌الاولی', 'جمادی‌الثانیه', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذی‌القعده', 'ذی‌الحجه'],
-  miladiEn: ['', 'January', 'February', 'March', 'April', 'May', 'Juan', 'July', 'August', 'September', 'October', 'November', 'December'],
   miladi: ['', 'ژانویه', 'فوریه', 'مارس', 'آوریل', 'می', 'ژوئن', 'جولای', 'آگوست', 'سپتامبر', 'اکتبر', 'نوامبر', 'دسامبر']
 };
 
@@ -1160,10 +1173,12 @@ var lastNthDayOfWeek_in_islamicAMonth = (year, month, nthDayOfWeek) => {
 
 
 
+const WEEK_EN = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
 var roozeHafteh = new Proxy(
   ['شنبه', 'یک‌شنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنج‌شنبه', 'جمعه'],
   {
-    get(target, prop) {
+    get(fa, prop) {
+      const target = L.cal === 'en' ? WEEK_EN : fa;
       if (prop >= 0 && prop <= 6) {
         return target[prop];
       } else if (prop > 6) {
@@ -1498,6 +1513,7 @@ export {
   TarikhObject,
   change_persian,
   mName,
+  roozeHafteh,
 
 
   julianDayFloat_to_persian,

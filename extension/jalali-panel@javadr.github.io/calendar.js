@@ -5,6 +5,7 @@ import Gio from 'gi://Gio';
 
 import { Str, getPrayTimeSetting, lucide } from './otherFunctions.js';
 import { tip } from './tooltip.js';
+import { T, L, isRtl } from './i18n.js';
 import PrayTimes from './PrayTimes.js';
 import * as Tarikh from './Tarikh.js';
 import * as Events from './Events.js';
@@ -19,6 +20,13 @@ const evText = (o) => '\u200F' + (/^[A-Z]{2}(·[A-Z]{2})*$/.test(o.symbol) ? '�
 
 
 
+// Clutter does not inherit the text direction from the parent, so set it on the whole tree
+// Containers flagged _ltrLayout keep an LTR layout (children placed explicitly by column), while their contents still get `dir`
+const applyDir = (actor, dir) => {
+  actor.set_text_direction(actor._ltrLayout ? Clutter.TextDirection.LTR : dir);
+  actor.get_children().forEach((c) => applyDir(c, dir));
+};
+
 export class Calendar {
 
   constructor(Schema, cssThemeID, setBottomBarText = (text = '') => { }) {
@@ -31,6 +39,7 @@ export class Calendar {
       layout_manager: new Clutter.GridLayout(),
       reactive: true
     });
+    this.actorRight._ltrLayout = true;
     this.actorLeft = new St.Widget({
       style_class: 'shcalendar-actor-left shcalendar-actor-left' + this.cssThemeID,
       layout_manager: new Clutter.GridLayout(),
@@ -52,10 +61,14 @@ export class Calendar {
 
     this._watchAccessibility();
 
+    this._rtl = isRtl(); // follows the calendar language, not the system locale
+    // The grid and tab row are always laid out LTR (_ltrLayout) and columns are mirrored by hand,
+    // so the result does not depend on how Clutter picks the layout direction. _gridRtl is the _colPosition argument.
+    this._gridRtl = !this._rtl;
+    this._textAlign = this._rtl ? 'right' : 'left';
     this._buildHeader();
 
     this._selectedDateObj = new Tarikh.TarikhObject();
-    this._rtl = (Clutter.get_default_text_direction() === Clutter.TextDirection.RTL);
     this._selectedTab = this.schema.get_string('default-tab');
     this._pevRepeat = 'yearly';
     this._pevPin = false;
@@ -98,11 +111,11 @@ export class Calendar {
     if (this._rtl) {
       icon = new St.Icon({ gicon: lucide('chevrons-right', iconColor) });
       rightButton = new St.Button({ style_class: style, y_align: Clutter.ActorAlign.CENTER, child: icon });
-      rightButton.connect('clicked', this._onPrevYearButtonClicked); tip(rightButton, 'سال قبل');
+      rightButton.connect('clicked', this._onPrevYearButtonClicked); tip(rightButton, T('سال قبل'));
     } else {
       icon = new St.Icon({ gicon: lucide('chevrons-left', iconColor) });
       rightButton = new St.Button({ style_class: style, y_align: Clutter.ActorAlign.CENTER, child: icon });
-      rightButton.connect('clicked', this._onNextYearButtonClicked); tip(rightButton, 'سال بعد');
+      rightButton.connect('clicked', this._onNextYearButtonClicked); tip(rightButton, T('سال بعد'));
     }
     icon.set_icon_size(16);
     this._topBox.add_child(rightButton);
@@ -110,11 +123,11 @@ export class Calendar {
     if (this._rtl) {
       icon = new St.Icon({ gicon: lucide('chevron-right', iconColor) });
       rightButton = new St.Button({ style_class: style, y_align: Clutter.ActorAlign.CENTER, child: icon });
-      rightButton.connect('clicked', this._onPrevMonthButtonClicked); tip(rightButton, 'ماه قبل');
+      rightButton.connect('clicked', this._onPrevMonthButtonClicked); tip(rightButton, T('ماه قبل'));
     } else {
       icon = new St.Icon({ gicon: lucide('chevron-left', iconColor) });
       rightButton = new St.Button({ style_class: style, y_align: Clutter.ActorAlign.CENTER, child: icon });
-      rightButton.connect('clicked', this._onNextMonthButtonClicked); tip(rightButton, 'ماه بعد');
+      rightButton.connect('clicked', this._onNextMonthButtonClicked); tip(rightButton, T('ماه بعد'));
     }
     icon.set_icon_size(16);
     this._topBox.add_child(rightButton);
@@ -135,8 +148,8 @@ export class Calendar {
 
     const todayIcon = new St.Icon({ gicon: lucide('calendar-check', iconColor) });
     todayIcon.set_icon_size(16);
-    const todayBtn = new St.Button({ style_class: style, y_align: Clutter.ActorAlign.CENTER, child: todayIcon, accessible_name: 'امروز' });
-    tip(todayBtn, 'امروز');
+    const todayBtn = new St.Button({ style_class: style, y_align: Clutter.ActorAlign.CENTER, child: todayIcon, accessible_name: T('امروز') });
+    tip(todayBtn, T('امروز'));
     this._todayBtn = todayBtn;
     todayBtn.connect('clicked', () => {
       this._selectedDateObj.setNow();
@@ -148,7 +161,7 @@ export class Calendar {
     const searchIcon = new St.Icon({ gicon: lucide('search', iconColor) });
     searchIcon.set_icon_size(16);
     const searchBtn = new St.Button({ style_class: style, y_align: Clutter.ActorAlign.CENTER, child: searchIcon });
-    tip(searchBtn, 'جست‌وجو');
+    tip(searchBtn, T('جست‌وجو'));
     searchBtn.connect('clicked', () => {
       this._picker = (this._picker === 'search') ? null : 'search';
       this._update();
@@ -159,11 +172,11 @@ export class Calendar {
     if (this._rtl) {
       icon = new St.Icon({ gicon: lucide('chevron-left', iconColor) });
       leftButton = new St.Button({ style_class: style, y_align: Clutter.ActorAlign.CENTER, child: icon });
-      leftButton.connect('clicked', this._onNextMonthButtonClicked); tip(leftButton, 'ماه بعد');
+      leftButton.connect('clicked', this._onNextMonthButtonClicked); tip(leftButton, T('ماه بعد'));
     } else {
       icon = new St.Icon({ gicon: lucide('chevron-right', iconColor) });
       leftButton = new St.Button({ style_class: style, y_align: Clutter.ActorAlign.CENTER, child: icon });
-      leftButton.connect('clicked', this._onPrevMonthButtonClicked); tip(leftButton, 'ماه قبل');
+      leftButton.connect('clicked', this._onPrevMonthButtonClicked); tip(leftButton, T('ماه قبل'));
     }
     icon.set_icon_size(16);
     this._topBox.add_child(leftButton);
@@ -171,11 +184,11 @@ export class Calendar {
     if (this._rtl) {
       icon = new St.Icon({ gicon: lucide('chevrons-left', iconColor) });
       leftButton = new St.Button({ style_class: style, y_align: Clutter.ActorAlign.CENTER, child: icon });
-      leftButton.connect('clicked', this._onNextYearButtonClicked); tip(leftButton, 'سال بعد');
+      leftButton.connect('clicked', this._onNextYearButtonClicked); tip(leftButton, T('سال بعد'));
     } else {
       icon = new St.Icon({ gicon: lucide('chevrons-right', iconColor) });
       leftButton = new St.Button({ style_class: style, y_align: Clutter.ActorAlign.CENTER, child: icon });
-      leftButton.connect('clicked', this._onPrevYearButtonClicked); tip(leftButton, 'سال قبل');
+      leftButton.connect('clicked', this._onPrevYearButtonClicked); tip(leftButton, T('سال قبل'));
     }
     icon.set_icon_size(16);
     this._topBox.add_child(leftButton);
@@ -201,9 +214,9 @@ export class Calendar {
   _onKeyPress = (actor, event) => {
     if (event.get_source() instanceof Clutter.Text) return Clutter.EVENT_PROPAGATE;
     // The on-screen direction comes from the same grid layout logic (_colPosition / _rotate)
-    const s = this._colPosition(this._rtl, this.schema) === 0 ? 1 : -1; // direction in which the day increases across columns
+    const s = this._colPosition(this._gridRtl, this.schema) === 0 ? 1 : -1; // direction in which the day increases across columns
     const rotated = this.schema.get_boolean('rotaton-to-vertical');
-    const mirror = this._rtl ? -1 : 1; // the horizontal layout is mirrored in RTL
+    const mirror = 1; // the grid layout is always LTR
     const right = rotated ? -7 * mirror : s * mirror; // day change for the Right key
     const down = rotated ? -s : 7; // day change for the Down key
     let delta = 0;
@@ -232,7 +245,7 @@ export class Calendar {
     const age = (((jd - 2451550.1) / 29.530588853) % 1 + 1) % 1;
     const icons = ['🌑', '🌒', '🌓', '🌔', '🌕', '🌖', '🌗', '🌘'];
     const lit = Math.round((1 - Math.cos(2 * Math.PI * age)) * 50);
-    return icons[Math.round(age * 8) % 8] + ' ' + Str.numbersFormat(lit) + '٪';
+    return icons[Math.round(age * 8) % 8] + ' ' + Str.numbersFormat(lit) + T('٪');
   }
 
   _onPrevMonthButtonClicked = () => {
@@ -284,9 +297,9 @@ export class Calendar {
     if (n !== null && (nowObj.persianMonth === 12 || n === 0)) {
       const year = nowObj.persianYear + (n === 0 ? 0 : 1);
       const data = tahvil.tahvilData(year).data;
-      const title = 'نوروز ' + year;
-      text = Str.numbersFormat((n === 0 ? 'امروز: ' + title : n === 1 ? 'فردا: ' + title : n + ' روز تا ' + title) +
-        (data ? ' · تحویل ' + (data[0] === 1 ? '' : data[0] + ' اسفند ') + data[1] + ':' + String(data[2]).padStart(2, '0') : ''));
+      const title = T('نوروز ') + year;
+      text = Str.numbersFormat((n === 0 ? T('امروز: ') + title : n === 1 ? T('فردا: ') + title : n + T(' روز تا ') + title) +
+        (data ? T(' · تحویل ') + (data[0] === 1 ? '' : data[0] + T(' اسفند ')) + data[1] + ':' + String(data[2]).padStart(2, '0') : ''));
     }
     this._nowruzCache = { jd: nowObj.julianDay, text };
     return text;
@@ -302,7 +315,7 @@ export class Calendar {
       const ev = new Events.Events(day, this.schema).getEvents()[0].find((e) => e.holiday);
       if (!ev) continue;
       const short = ev.event.replace(/\s*[(（][^)）]*[)）]/g, '').replace(/\s+/g, ' ').trim();
-      text = Str.numbersFormat(i === 0 ? 'امروز تعطیل است: ' + short : i === 1 ? 'فردا تعطیل است: ' + short : i + ' روز تا ' + short);
+      text = Str.numbersFormat(i === 0 ? T('امروز تعطیل است: ') + short : i === 1 ? T('فردا تعطیل است: ') + short : i + T(' روز تا ') + short);
     }
     this._holidayCache = { jd: nowObj.julianDay, text };
     return text;
@@ -316,7 +329,7 @@ export class Calendar {
     const lines = list.map(parsePersonal).filter((p) => p?.pin)
       .map((p) => [daysUntil(p, nowObj), p.title]).filter(([n]) => n !== null)
       .sort((a, b) => a[0] - b[0]).slice(0, 3)
-      .map(([n, title]) => Str.numbersFormat(n === 0 ? 'امروز: ' + title : n === 1 ? 'فردا: ' + title : n + ' روز تا ' + title));
+      .map(([n, title]) => Str.numbersFormat(n === 0 ? T('امروز: ') + title : n === 1 ? T('فردا: ') + title : n + T(' روز تا ') + title));
     this._pinCache = { sig, lines };
     return lines;
   }
@@ -343,15 +356,15 @@ export class Calendar {
   _renderSearch = () => {
     const children = this.actorRight.get_children();
     for (let i = this._firstDayIndex; i < children.length; i++) children[i].destroy();
-    this._monthLabel.text = 'جست‌وجوی مناسبت‌ها';
+    this._monthLabel.text = T('جست‌وجوی مناسبت‌ها');
     const box = new St.BoxLayout({ orientation: Clutter.Orientation.VERTICAL, x_expand: true, style: 'spacing: 4px;' });
-    const entry = new St.Entry({ hint_text: 'نام مناسبت… (Enter)', x_expand: true, style_class: 'shcalendar-font', text: this._lastQuery ?? '' });
+    const entry = new St.Entry({ hint_text: T('نام مناسبت… (Enter)'), x_expand: true, style_class: 'shcalendar-font', text: this._lastQuery ?? '' });
     const results = new St.BoxLayout({ orientation: Clutter.Orientation.VERTICAL, x_expand: true, style: 'spacing: 2px;' });
     const run = () => {
       this._lastQuery = entry.text;
       results.destroy_all_children();
       const found = this._searchEvents(entry.text);
-      if (!found.length && entry.text.trim()) results.add_child(new St.Label({ text: 'موردی پیدا نشد', style_class: 'shcalendar-font' }));
+      if (!found.length && entry.text.trim()) results.add_child(new St.Label({ text: T('موردی پیدا نشد'), style_class: 'shcalendar-font' }));
       for (const r of found) {
         const text = Str.numbersFormat(r.d + ' ' + Tarikh.mName.shamsi[r.m] + ' ' + r.y + ' — ' + r.symbol + ' ' + r.text);
         const btn = new St.Button({
@@ -384,7 +397,7 @@ export class Calendar {
     const items = (this._picker === 'month')
       ? Tarikh.mName.shamsi.slice(1, 13).map((name, i) => [name, i + 1])
       : Array.from({ length: 12 }, (_, i) => [Str.numbersFormat(y - 5 + i), y - 5 + i]);
-    this._monthLabel.text = (this._picker === 'month') ? 'ماه را انتخاب کنید  ▾' : 'سال را انتخاب کنید  ▾';
+    this._monthLabel.text = (this._picker === 'month') ? T('ماه را انتخاب کنید  ▾') : T('سال را انتخاب کنید  ▾');
     items.forEach(([text, value], i) => {
       const current = (this._picker === 'month') ? value === m : value === y;
       const btn = new St.Button({
@@ -405,6 +418,11 @@ export class Calendar {
   }
 
   _update = () => {
+    this._renderAll();
+    applyDir(this.actor, this._rtl ? Clutter.TextDirection.RTL : Clutter.TextDirection.LTR);
+  };
+
+  _renderAll = () => {
     if (this._picker) return this._renderPicker();
     let weekStart = parseInt(this.schema.get_string('week-start'));
     let dateDisplay = {
@@ -420,15 +438,15 @@ export class Calendar {
     }
 
     // Add weekday labels...
-    const weekdayAbbr = ['شنبه', 'یک', 'دو', 'سه', 'چهار', 'پنج', 'جمعه'];
+    const weekdayAbbr = L.ui === 'en' ? ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'] : ['شنبه', 'یک', 'دو', 'سه', 'چهار', 'پنج', 'جمعه'];
     for (let i = weekStart; i < (weekStart + 7); i++) {
       let label = new St.Label({
-        style_class: 'shcalendar-day-heading shcalendar-day-heading' + this.cssThemeID + ' shcalendar-rtl',
+        style_class: 'shcalendar-day-heading shcalendar-day-heading' + this.cssThemeID + (this._rtl ? ' shcalendar-rtl' : ''),
         text: weekdayAbbr[i % 7]
       });
       {
         let [left, top, width, height] = this._rotate(
-          Math.abs(this._colPosition(this._rtl, this.schema) - ((7 + i - weekStart) % 7)),
+          Math.abs(this._colPosition(this._gridRtl, this.schema) - ((7 + i - weekStart) % 7)),
           1, 1, 1,
           this.schema
         );
@@ -599,7 +617,7 @@ export class Calendar {
 
       {
         let [left, top, width, height] = this._rotate(
-          Math.abs(this._colPosition(this._rtl, this.schema) - ((7 + iterObj.dayOfWeek - weekStart) % 7)),
+          Math.abs(this._colPosition(this._gridRtl, this.schema) - ((7 + iterObj.dayOfWeek - weekStart) % 7)),
           row,
           1,
           1,
@@ -644,7 +662,7 @@ export class Calendar {
         text: '🗓 ' + nextHoliday,
         x_expand: true,
         x_align: Clutter.ActorAlign.FILL,
-        style: 'font-size: 0.9em; padding-top: 0.4em; text-align: right;',
+        style: 'font-size: 0.9em; padding-top: 0.4em; text-align: ' + this._textAlign + ';',
         style_class: 'shcalendar-txt-red' + this.cssThemeID
       });
       holidayLabel.clutter_text.ellipsize = Pango.EllipsizeMode.END;
@@ -658,7 +676,7 @@ export class Calendar {
         text: '🌱 ' + nowruz,
         x_expand: true,
         x_align: Clutter.ActorAlign.FILL,
-        style: 'font-size: 0.9em; text-align: right;',
+        style: 'font-size: 0.9em; text-align: ' + this._textAlign + ';',
         style_class: 'shcalendar-txt-orange' + this.cssThemeID
       });
       nowruzLabel.clutter_text.ellipsize = Pango.EllipsizeMode.END;
@@ -672,7 +690,7 @@ export class Calendar {
         text,
         x_expand: true,
         x_align: Clutter.ActorAlign.FILL,
-        style: 'font-size: 0.9em; text-align: right; color: ' + this.schema.get_string('personal-color')
+        style: 'font-size: 0.9em; text-align: ' + this._textAlign + '; color: ' + this.schema.get_string('personal-color')
       });
       pinLabel.clutter_text.ellipsize = Pango.EllipsizeMode.END;
       const pinBox = new St.BoxLayout({ x_expand: true, style: 'padding-top: 0.2em; spacing: 5px;' });
@@ -694,11 +712,11 @@ export class Calendar {
 
     let rooz = this._selectedDateObj.julianDay - nowObj.julianDay;
     if (rooz === 0) {
-      rooz = 'امروز';
+      rooz = T('امروز');
     } else if (rooz < 0) {
-      rooz = (-1 * rooz) + ' روز قبل';
+      rooz = (-1 * rooz) + T(' روز قبل');
     } else {
-      rooz = rooz + ' روز بعد';
+      rooz = rooz + T(' روز بعد');
     }
     let dateLabel = new St.Label({
       text: Str.numbersFormat(
@@ -730,7 +748,7 @@ export class Calendar {
             this._selectedDateObj.dayOfWeek,
             'persian'
           )
-        ) + ' هجری شمسی',
+        ) + T(' هجری شمسی'),
         x_align: Clutter.ActorAlign.CENTER,
         x_expand: true,
         style_class: 'shcalendar-dates-show-label shcalendar-txt-pdate-color' + this.cssThemeID
@@ -750,7 +768,7 @@ export class Calendar {
             this._selectedDateObj.dayOfWeek,
             'islamic'
           )
-        ) + ' هجری قمری  ' + this._moonPhase(this._selectedDateObj.julianDay),
+        ) + T(' هجری قمری  ') + this._moonPhase(this._selectedDateObj.julianDay),
         x_align: Clutter.ActorAlign.CENTER,
         x_expand: true,
         style_class: 'shcalendar-dates-show-label shcalendar-txt-hdate-color' + this.cssThemeID
@@ -768,7 +786,7 @@ export class Calendar {
           this._selectedDateObj.gregorianYear,
           this._selectedDateObj.dayOfWeek,
           'gregorian'
-        ) + ' میلادی',
+        ) + T(' میلادی'),
         x_align: Clutter.ActorAlign.CENTER,
         x_expand: true,
         style_class: 'shcalendar-dates-show-label shcalendar-txt-gdate-color' + this.cssThemeID
@@ -830,23 +848,27 @@ export class Calendar {
     let _eventsBox3 = new St.BoxLayout({
       style: 'margin-bottom: 5px;'
     });
+    _eventsBox3._ltrLayout = true;
     _eventsBox3.add_child(new St.Button({
       label: '',
       style_class: 'shcalendar-tab-space shcalendar-tab-space' + this.cssThemeID,
       x_expand: true
     }));
     let tabs = {
-      dateConvert: "تبدیل تاریخ",
-      prayTimes: "اوقات شرعی",
-      events: ((eventsTabColorClass !== '') ? '* ' : '') + "مناسبت‌ها"
+      dateConvert: T("تبدیل تاریخ"),
+      prayTimes: T("اوقات شرعی"),
+      events: ((eventsTabColorClass !== '') ? '* ' : '') + T("مناسبت‌ها")
     };
     const tabIcons = { dateConvert: 'arrow-left-right', prayTimes: 'moon', events: 'calendar-days' };
     const tabIconColor = this.cssThemeID === '-thm1' ? '#2c2c2c' : '#eeeeee';
-    for (let i in tabs) {
+    const tabKeys = Object.keys(tabs);
+    if (!this._rtl) { tabKeys.reverse(); _eventsBox3.remove_all_children(); } // LTR: events first, left-aligned
+    for (let i of tabKeys) {
       const tabIcon = new St.Icon({ gicon: lucide(tabIcons[i], tabIconColor), icon_size: 14, y_align: Clutter.ActorAlign.CENTER });
       const tabBox = new St.BoxLayout({ style: 'spacing: 5px;' });
+      tabBox._ltrLayout = true;
       tabBox.add_child(new St.Label({ text: tabs[i], y_align: Clutter.ActorAlign.CENTER }));
-      tabBox.add_child(tabIcon);
+      if (this._rtl) tabBox.add_child(tabIcon); else tabBox.insert_child_at_index(tabIcon, 0);
       let tabBtn = new St.Button({
         child: tabBox,
         style_class: 'shcalendar-tab shcalendar-tab' + this.cssThemeID +
@@ -859,6 +881,7 @@ export class Calendar {
       });
       _eventsBox3.add_child(tabBtn);
     }
+    if (!this._rtl) _eventsBox3.add_child(new St.Widget({ x_expand: true }));
     this.actorLeft.layout_manager.attach(_eventsBox3, 0, ++evTopPosition, 1, 1);
 
 
@@ -892,7 +915,7 @@ export class Calendar {
         afterSelectedDateShadiState.some((v) => v !== 0)
       ) {
         let evLabelA = new St.Label({
-          text: Str.numbersFormat('یادآوری مهم‌ترین‌ها برای فردا:'),
+          text: Str.numbersFormat(T('یادآوری مهم‌ترین‌ها برای فردا:')),
           x_align: Clutter.ActorAlign.CENTER,
           x_expand: true,
           style_class: 'shcalendar-event-label shcalendar-txt-bold shcalendar-txt-orange' + this.cssThemeID
@@ -915,7 +938,7 @@ export class Calendar {
           _eventsBox.add_child(evLabel);
         }
         let evLabelB = new St.Label({
-          text: "-------------------------\n" + Str.numbersFormat((selectedDateEvents[0].length === 0) ? 'امروز:\n          مناسبت خاصی نداشت!' : 'مناسبت‌های امروز که گذشت:'),
+          text: "-------------------------\n" + Str.numbersFormat((selectedDateEvents[0].length === 0) ? T('امروز:\n          مناسبت خاصی نداشت!') : T('مناسبت‌های امروز که گذشت:')),
           x_align: Clutter.ActorAlign.CENTER,
           x_expand: true,
           style_class: 'shcalendar-event-label shcalendar-txt-bold ' + ((selectedDateEvents[0].length === 0) ? 'shcalendar-txt-grey' : 'shcalendar-txt-green') + this.cssThemeID
@@ -948,7 +971,7 @@ export class Calendar {
           ic.set_icon_size(14);
           const b = new St.Button({ child: ic, style: 'padding: 2px 5px;', style_class: 'shcalendar-tab shcalendar-tab' + this.cssThemeID });
           b.connect('clicked', cb);
-          tip(b, name === 'x' ? 'حذف' : 'ویرایش');
+          tip(b, name === 'x' ? T('حذف') : T('ویرایش'));
           return b;
         };
         row.add_child(mini('x', () => {
@@ -963,7 +986,7 @@ export class Calendar {
 
       // Quick add of a personal event for the selected day
       const addRow = new St.BoxLayout({ x_expand: true });
-      const addEntry = new St.Entry({ hint_text: 'افزودن رویداد…', x_expand: true, style_class: 'shcalendar-font', style: 'border-radius: 0 0 0 1.4em;' });
+      const addEntry = new St.Entry({ hint_text: T('افزودن رویداد…'), x_expand: true, style_class: 'shcalendar-font', style: this._rtl ? '' : 'border-radius: 0 0 0 1.4em;' });
       const yearlyBtn = new St.Button({
         label: Str.numbersFormat(repeatLabel(this._pevRepeat)),
         style_class: 'shcalendar-tab shcalendar-tab' + this.cssThemeID
@@ -971,10 +994,10 @@ export class Calendar {
       const pinIcon = () => lucide('pin', this._pevPin ? this.schema.get_string('personal-color') : (this.cssThemeID === '-thm1' ? '#2c2c2c' : '#eeeeee'));
       const pinBtn = new St.Button({
         child: new St.Icon({ gicon: pinIcon(), icon_size: 14 }),
-        style: 'border-radius: 0 0 1.4em 0;',
+        style: this._rtl ? 'border-radius: 0 0 0 1.4em;' : 'border-radius: 0 0 1.4em 0;', // the last child sits at the popup's left edge in RTL
         style_class: 'shcalendar-tab shcalendar-tab' + this.cssThemeID
       });
-      tip(pinBtn, 'سنجاق');
+      tip(pinBtn, T('سنجاق'));
       pinBtn.connect('clicked', () => {
         this._pevPin = !this._pevPin;
         pinBtn.child.gicon = pinIcon();
@@ -1010,7 +1033,7 @@ export class Calendar {
           if (!REPEATS.includes(this._pevRepeat)) REPEATS.push(this._pevRepeat); // custom "every N days"
         }
         yearlyBtn.label = Str.numbersFormat(repeatLabel(this._pevRepeat));
-        addEntry.hint_text = 'ویرایش — Enter برای ذخیره (روی روز انتخاب‌شده)';
+        addEntry.hint_text = T('ویرایش — Enter برای ذخیره (روی روز انتخاب‌شده)');
         addEntry.grab_key_focus();
       };
       addRow.add_child(addEntry);
@@ -1039,7 +1062,7 @@ export class Calendar {
         const light = this.cssThemeID === '-thm1', mute = light ? '#6b6b73' : '#9a9aa4';
         // Checkbox-like switch; bottom row: "muezzin" (right) and "mute today"
         const toggle = (label, on, onColor, cb) => {
-          const b = new St.Button({ child: new St.Label({ text: '\u200F' + (on ? '☑' : '☐') + ' ' + label, style: 'font-size: 11px; color: ' + (on ? onColor : mute) }), style: 'padding: 0 8px;' });
+          const b = new St.Button({ child: new St.Label({ text: (this._rtl ? '\u200F' : '') + (on ? '☑' : '☐') + ' ' + label, style: 'font-size: 11px; color: ' + (on ? onColor : mute) }), style: 'padding: 0 8px;' });
           b.connect('clicked', cb);
           return b;
         };
@@ -1047,13 +1070,13 @@ export class Calendar {
         // "Mute today": only today's Azan sound is silenced (the text notification stays); it resets automatically tomorrow
         const mutedToday = this.schema.get_int('praytime-mute-jd') === nowObj.julianDay;
         const toggles = new St.BoxLayout({ x_align: Clutter.ActorAlign.CENTER, style: 'spacing: 6px;' });
-        toggles.add_child(toggle('بی‌صدا امروز', mutedToday, '#b50', () => { this.schema.set_int('praytime-mute-jd', mutedToday ? 0 : nowObj.julianDay); this._update(); }));
-        toggles.add_child(toggle('اذان‌گو', playAzan, '#05e', () => { this.schema.set_boolean('praytime-play-and-notify', !playAzan); this._update(); }));
+        toggles.add_child(toggle(T('بی‌صدا امروز'), mutedToday, '#b50', () => { this.schema.set_int('praytime-mute-jd', mutedToday ? 0 : nowObj.julianDay); this._update(); }));
+        toggles.add_child(toggle(T('اذان‌گو'), playAzan, '#05e', () => { this.schema.set_boolean('praytime-play-and-notify', !playAzan); this._update(); }));
         _prayBox_v.add_child(toggles);
         // Heading: city and Qibla direction (from the coordinates in settings)
         headRow = new St.BoxLayout({ x_align: Clutter.ActorAlign.CENTER, style: 'spacing: 10px;' });
-        headRow.add_child(new St.Label({ text: 'به اُفق ' + this.schema.get_string('praytime-city'), style: 'font-size: 11px; color: #b50' }));
-        headRow.add_child(new St.Label({ text: Str.numbersFormat('قبله: ' + qiblaText(this.schema.get_double('praytime-lat'), this.schema.get_double('praytime-lng'))), style: 'font-size: 11px; color: ' + mute }));
+        headRow.add_child(new St.Label({ text: T('به اُفق ') + this.schema.get_string('praytime-city'), style: 'font-size: 11px; color: #b50' }));
+        headRow.add_child(new St.Label({ text: Str.numbersFormat(T('قبله: ') + qiblaText(this.schema.get_double('praytime-lat'), this.schema.get_double('praytime-lng'))), style: 'font-size: 11px; color: ' + mute }));
       }
 
       // Sun timeline instead of the table: main time = the main method; the "precaution" time (minimum for imsak/sunrise/sunset/midnight, maximum for the rest) beside it
@@ -1093,10 +1116,10 @@ export class Calendar {
         const iranTZO = -210; // from Year: 1402
         if ((new Date().getTimezoneOffset()) !== iranTZO) {
           _prayBox_v.add_child(new St.Label({
-            text: 'منطقه‌زمانی سیستم، ایران نیست!',
+            text: T('منطقه‌زمانی سیستم، ایران نیست!'),
             x_align: Clutter.ActorAlign.CENTER,
             x_expand: true,
-            style: 'text-align: right; color: #a22'
+            style: 'text-align: ' + this._textAlign + '; color: #a22'
           }));
         }
       }
@@ -1115,21 +1138,21 @@ export class Calendar {
         let convertedDatesVbox = new St.BoxLayout({ orientation: Clutter.Orientation.VERTICAL });
         let converterYear = new St.Entry({
           name: 'year',
-          hint_text: 'سال',
+          hint_text: T('سال'),
           can_focus: true,
           x_expand: true,
           style_class: 'shcalendar-converter-entry shcalendar-converter-entry' + this.cssThemeID
         });
         let converterMonth = new St.Entry({
           name: 'month',
-          hint_text: 'ماه',
+          hint_text: T('ماه'),
           can_focus: true,
           x_expand: true,
           style_class: 'shcalendar-converter-entry shcalendar-converter-entry' + this.cssThemeID
         });
         let converterDay = new St.Entry({
           name: 'day',
-          hint_text: 'روز',
+          hint_text: T('روز'),
           can_focus: true,
           x_expand: true,
           style_class: 'shcalendar-converter-entry shcalendar-converter-entry' + this.cssThemeID
@@ -1197,7 +1220,7 @@ export class Calendar {
 
           if (!checkInputDate) {
             let button = new St.Button({
-              label: 'تاریـخ وارد‌شده، صحیح نیست!\nاین تاریخ در تقویم وجود ندارد.',
+              label: T('تاریـخ وارد‌شده، صحیح نیست!\nاین تاریخ در تقویم وجود ندارد.'),
               x_expand: true,
               style_class: 'shcalendar-date-label' + this.cssThemeID
             });
@@ -1217,9 +1240,9 @@ export class Calendar {
                   cDateObj.dayOfWeek,
                   'persian'
                 )
-              ) + ' هجری شمسی',
+              ) + T(' هجری شمسی'),
               x_expand: true,
-              style_class: 'shcalendar-date-label' + this.cssThemeID + ' shcalendar-rtl'
+              style_class: 'shcalendar-date-label' + this.cssThemeID + (this._rtl ? ' shcalendar-rtl' : '')
             });
             convertedDatesVbox.add_child(button);
             button.connect('clicked', () => {
@@ -1239,9 +1262,9 @@ export class Calendar {
                   cDateObj.dayOfWeek,
                   'islamic'
                 )
-              ) + ' هجری قمری',
+              ) + T(' هجری قمری'),
               x_expand: true,
-              style_class: 'shcalendar-date-label' + this.cssThemeID + ' shcalendar-rtl'
+              style_class: 'shcalendar-date-label' + this.cssThemeID + (this._rtl ? ' shcalendar-rtl' : '')
             });
             convertedDatesVbox.add_child(button);
             button.connect('clicked', () => {
@@ -1261,7 +1284,7 @@ export class Calendar {
                   cDateObj.dayOfWeek,
                   'gregorian'
                 )
-              ) + ' میلادی',
+              ) + T(' میلادی'),
               x_expand: true,
               style_class: 'shcalendar-date-label' + this.cssThemeID + ' shcalendar-ltr'
             });
@@ -1276,11 +1299,11 @@ export class Calendar {
             const diff = Math.abs(cDateObj.julianDay - this._selectedDateObj.julianDay);
             const weeks = Math.floor(diff / 7);
             convertedDatesVbox.add_child(new St.Label({
-              text: Str.numbersFormat('فاصله با روز انتخاب‌شده: ' + diff + ' روز' + (weeks ? ' (' + weeks + ' هفته' + (diff % 7 ? ' و ' + (diff % 7) + ' روز' : '') + ')' : '')),
+              text: Str.numbersFormat(T('فاصله با روز انتخاب‌شده: ') + diff + T(' روز') + (weeks ? ' (' + weeks + T(' هفته') + (diff % 7 ? T(' و ') + (diff % 7) + T(' روز') : '') + ')' : '')),
               x_align: Clutter.ActorAlign.CENTER,
               style_class: 'shcalendar-date-label' + this.cssThemeID
             }));
-            let btn = new St.Button({ label: 'رفتن تقویم به این تاریخ ↑', style_class: 'shcalendar-custom-btn shcalendar-custom-btn' + this.cssThemeID });
+            let btn = new St.Button({ label: T('رفتن تقویم به این تاریخ ↑'), style_class: 'shcalendar-custom-btn shcalendar-custom-btn' + this.cssThemeID });
             btn.connect('clicked', () => {
               this._selectedDateObj.julianDay = cDateObj.julianDay;
               this._update();
@@ -1326,7 +1349,7 @@ export class Calendar {
           can_focus: true,
           track_hover: true,
           x_expand: true,
-          label: 'از هـ.شمسی',
+          label: T('از هـ.شمسی'),
           accessible_name: 'fromPersian',
           style_class: 'shcalendar-converter-button shcalendar-converter-button' + this.cssThemeID + ' fromPersian active'
         });
@@ -1338,7 +1361,7 @@ export class Calendar {
           can_focus: true,
           track_hover: true,
           x_expand: true,
-          label: 'از هـ.قمری',
+          label: T('از هـ.قمری'),
           accessible_name: 'fromIslamic',
           style_class: 'shcalendar-converter-button shcalendar-converter-button' + this.cssThemeID
         });
@@ -1350,7 +1373,7 @@ export class Calendar {
           can_focus: true,
           track_hover: true,
           x_expand: true,
-          label: 'از میلادی',
+          label: T('از میلادی'),
           accessible_name: 'fromGregorian',
           style_class: 'shcalendar-converter-button shcalendar-converter-button' + this.cssThemeID + ' fromGregorian'
         });
@@ -1377,7 +1400,7 @@ export class Calendar {
 
         // Day arithmetic: N days after (or before, with a minus sign) the selected day
         const addEntry = new St.Entry({
-          hint_text: 'N روز بعد/قبل از روز انتخاب‌شده (مثلاً ۹۰ یا -۳۰)',
+          hint_text: T('N روز بعد/قبل از روز انتخاب‌شده (مثلاً ۹۰ یا -۳۰)'),
           can_focus: true,
           x_expand: true,
           style_class: 'shcalendar-converter-entry shcalendar-converter-entry' + this.cssThemeID
@@ -1394,9 +1417,9 @@ export class Calendar {
               Str.dateStrFormat('%WW %d %MM %Y', target.persianDay, target.persianMonth, target.persianYear, target.dayOfWeek, 'persian')
             ) + '\n' + Str.numbersFormat(
               Str.dateStrFormat('%d %MM %Y', target.islamicDay, target.islamicMonth, target.islamicYear, target.dayOfWeek, 'islamic')
-            ) + ' هجری قمری\n' + Str.dateStrFormat('%d %MM %Y', target.gregorianDay, target.gregorianMonth, target.gregorianYear, target.dayOfWeek, 'gregorian'),
+            ) + T(' هجری قمری\n') + Str.dateStrFormat('%d %MM %Y', target.gregorianDay, target.gregorianMonth, target.gregorianYear, target.dayOfWeek, 'gregorian'),
             x_expand: true,
-            style_class: 'shcalendar-date-label' + this.cssThemeID + ' shcalendar-rtl'
+            style_class: 'shcalendar-date-label' + this.cssThemeID + (this._rtl ? ' shcalendar-rtl' : '')
           });
           btn.connect('clicked', () => {
             this._selectedDateObj.julianDay = target.julianDay;
@@ -1416,7 +1439,7 @@ export class Calendar {
 
     /*
         if (player !== null && player.isPlaying()) {
-          let btn = new St.Button({ label: 'توقف پخش صدا', style_class: 'shcalendar-praytimes-azan shcalendar-praytimes-azan' + this.cssThemeID });
+          let btn = new St.Button({ label: T('توقف پخش صدا'), style_class: 'shcalendar-praytimes-azan shcalendar-praytimes-azan' + this.cssThemeID });
           btn.connect('clicked', () => {
             player.pause();
             this._update();
@@ -1454,11 +1477,11 @@ export class Calendar {
         if (nowObj.julianDay === this._selectedDateObj.julianDay) {
           if (bottomBarText == '' && nowToMinutes <= ehtiyat) {
             bottomBarText += ((nowToMinutes >= ehtiyat) ? '✓' : ' ') +
-              NewPrayTimes.persianMap[tName] + ' => ساعت: ' +
+              NewPrayTimes.persianMap[tName] + T(' => ساعت: ') +
               Str.numbersFormat(oghat.timeStr[1]) +
               ((!ehtiyatShow || oghat.minutes[1] === ehtiyat) ?
-                '' : ' ، احتیاط: ' + Str.numbersFormat(oghat.timeStr[0]))
-              + ' (به اُفق ' + this.schema.get_string('praytime-city') + ')';
+                '' : T(' ، احتیاط: ') + Str.numbersFormat(oghat.timeStr[0]))
+              + T(' (به اُفق ') + this.schema.get_string('praytime-city') + ')';
           }
         }
       }

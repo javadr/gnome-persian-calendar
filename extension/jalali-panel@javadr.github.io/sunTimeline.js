@@ -3,6 +3,7 @@ import Cairo from 'gi://cairo';
 import St from 'gi://St';
 
 import { Str } from './otherFunctions.js';
+import { T } from './i18n.js';
 
 // Sun timeline: the whole day on one wave; day above the horizon (golden), night below it (indigo).
 // Horizontal axis = 24 hours; in right-to-left, midnight is on the right.
@@ -13,7 +14,7 @@ const rgb = (hex) => { const n = parseInt(hex.slice(1), 16); return [(n >> 16 & 
 const clock = (min) => Str.numbersFormat(`${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(Math.round(min % 60)).padStart(2, '0')}`);
 const hm = (min) => {
   const h = Math.floor(min / 60), m = Math.round(min % 60);
-  return Str.numbersFormat((h ? h + ' ساعت' : '') + (h && m ? ' و ' : '') + (m ? m + ' دقیقه' : ''));
+  return Str.numbersFormat((h ? h + T(' ساعت') : '') + (h && m ? T(' و ') : '') + (m ? m + T(' دقیقه') : ''));
 };
 
 // Curve height (up = negative in cairo): during the day a half-sine above the horizon, at night a half-sine below it
@@ -96,8 +97,8 @@ export function buildSunTimeline({ items, anchors: a, now, light, rtl = true, ch
   const next = now === null ? null : (items.find((i) => i.minutes > now) ?? items[0]);
   const wait = next && (next.minutes > now ? next.minutes - now : next.minutes + 1440 - now);
   const info = new St.BoxLayout({ x_expand: true, style: 'padding: 0 6px; spacing: 12px;' });
-  const l1 = new St.Label({ text: 'طول روز ' + hm(a.sunset - a.sunrise), x_expand: true, style: `font-size: 11px; color: ${mute};` });
-  const l2 = new St.Label({ text: next ? next.name + ' · ' + hm(wait) + ' دیگر' : '', style: `font-size: 11px; font-weight: bold; color: ${GOLD};` });
+  const l1 = new St.Label({ text: T('طول روز ') + hm(a.sunset - a.sunrise), x_expand: true, style: `font-size: 11px; color: ${mute};` });
+  const l2 = new St.Label({ text: next ? next.name + ' · ' + hm(wait) + T(' دیگر') : '', style: `font-size: 11px; font-weight: bold; color: ${GOLD};` });
   info.add_child(rtl ? l2 : l1); info.add_child(rtl ? l1 : l2);
   box.add_child(info);
 

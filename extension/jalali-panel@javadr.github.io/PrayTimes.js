@@ -60,6 +60,24 @@ http://praytimes.org/calculation
 //----------------------- PrayTimes Class ------------------------
 
 
+import { L } from './i18n.js';
+
+const PRAYER_FA = {
+  imsak: 'اِمساک(نخوردن)',
+  fajr: 'اَذان صبح',
+  sunrise: 'طلوع آفتاب',
+  dhuhr: 'اَذان ظهر',
+  asr: 'عصر',
+  sunset: 'غروب آفتاب',
+  maghrib: 'اَذان مغرب',
+  isha: 'عشاء',
+  midnight: 'نیمه‌شب شرعی'
+};
+const PRAYER_EN = {
+  imsak: 'Imsak (fasting starts)', fajr: 'Fajr azan', sunrise: 'Sunrise', dhuhr: 'Dhuhr azan', asr: 'Asr',
+  sunset: 'Sunset', maghrib: 'Maghrib azan', isha: 'Isha', midnight: 'Islamic midnight',
+};
+
 export default function PrayTimes(method) {// Edit (export default)
 
 
@@ -231,17 +249,7 @@ export default function PrayTimes(method) {// Edit (export default)
   //----------------------- Public Functions ------------------------
   return {
 
-    persianMap: {// Edit (add)
-      imsak: 'اِمساک(نخوردن)',
-      fajr: 'اَذان صبح',
-      sunrise: 'طلوع آفتاب',
-      dhuhr: 'اَذان ظهر',
-      asr: 'عصر',
-      sunset: 'غروب آفتاب',
-      maghrib: 'اَذان مغرب',
-      isha: 'عشاء',
-      midnight: 'نیمه‌شب شرعی'
-    },
+    get persianMap() { return L.ui === 'en' ? PRAYER_EN : PRAYER_FA; },
 
     methods,// Edit (add)
 

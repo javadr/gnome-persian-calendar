@@ -6,6 +6,7 @@
 // (N minutes, or with suffix h for hours and d for days; e.g. @30, @2h, @1d). An event without a time but with @ counts as 09:00.
 // After them an optional "# " marker means "countdown below the calendar" (📌).
 import * as Tarikh from '../Tarikh.js';
+import { T } from '../i18n.js';
 
 export const REPEATS = ['yearly', 'once', 'monthly', 'weekly', 'every:14', 'every:30'];
 
@@ -88,7 +89,7 @@ export function occursOn(p, day) {
 export const repeatKey = (p) => p.kind === 'every' ? 'every:' + p.n : p.kind;
 
 export function repeatLabel(key) {
-  return { yearly: '↻ هر سال', once: '۱× فقط این روز', monthly: '↻ هر ماه', weekly: '↻ هر هفته' }[key] ?? '↻ هر ' + key.slice(6) + ' روز';
+  return { yearly: T('↻ هر سال'), once: T('۱× فقط این روز'), monthly: T('↻ هر ماه'), weekly: T('↻ هر هفته') }[key] ?? T('↻ هر ') + key.slice(6) + T(' روز');
 }
 
 // Date part to save: repeat type + selected day ([y, m, d] Jalali and dow = weekday)
@@ -104,15 +105,14 @@ export function personalDate(key, [y, m, d], dow) {
 
 // Persian "when" text for the settings list
 export function describePersonal(p) {
-  const week = ['شنبه', 'یک‌شنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنج‌شنبه', 'جمعه'];
   const text = {
-    yearly: () => 'هر سال ' + p.day + ' ' + Tarikh.mName.shamsi[p.month],
+    yearly: () => T('هر سال ') + p.day + ' ' + Tarikh.mName.shamsi[p.month],
     once: () => p.year + '/' + p.month + '/' + p.day,
-    monthly: () => 'هر ماه، روز ' + p.day,
-    weekly: () => 'هر ' + week[p.weekday],
-    every: () => 'هر ' + p.n + ' روز از ' + p.anchorText,
+    monthly: () => T('هر ماه، روز ') + p.day,
+    weekly: () => T('هر ') + Tarikh.roozeHafteh[p.weekday],
+    every: () => T('هر ') + p.n + T(' روز از ') + p.anchorText,
   }[p.kind]();
-  const lead = p.lead === null ? '' : ' — یادآوری ' + (p.lead % 1440 === 0 && p.lead ? p.lead / 1440 + ' روز' : p.lead % 60 === 0 && p.lead ? p.lead / 60 + ' ساعت' : p.lead + ' دقیقه') + ' قبل';
+  const lead = p.lead === null ? '' : T(' — یادآوری ') + (p.lead % 1440 === 0 && p.lead ? p.lead / 1440 + T(' روز') : p.lead % 60 === 0 && p.lead ? p.lead / 60 + T(' ساعت') : p.lead + T(' دقیقه')) + T(' قبل');
   return text + (p.time ? ' — ' + p.time : '') + lead;
 }
 

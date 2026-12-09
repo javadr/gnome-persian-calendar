@@ -12,6 +12,7 @@ import * as MessageTray from 'resource:///org/gnome/shell/ui/messageTray.js';
 
 import { Str, getPrayTimeSetting, lucide } from './otherFunctions.js';
 import { tip } from './tooltip.js';
+import { T, L, initLang, isRtl } from './i18n.js';
 import PrayTimes from './PrayTimes.js';
 import * as Tarikh from './Tarikh.js';
 import * as Calendar from './calendar.js';
@@ -35,9 +36,10 @@ const Indicator = GObject.registerClass(
 
     _init(_arg) {
       this.schema = _arg.settings;
+      initLang(this.schema);
       this.uuid = _arg.uuid;
       this.path = _arg.path;
-      super._init(({ left: 1.0, center: 0.5, right: 0.0 }[this.schema.get_string('window-position')]), 'تقویم هجری شمسی'/*, false*/);
+      super._init(({ left: 1.0, center: 0.5, right: 0.0 }[this.schema.get_string('window-position')]), T('تقویم هجری شمسی')/*, false*/);
       this.NewPrayTimes = new PrayTimes();
       this._cssThemeID;
       this.interface_schema = new Gio.Settings({ schema: 'org.gnome.desktop.interface' });//Gnome Settings for check: dark theme
@@ -115,6 +117,10 @@ const Indicator = GObject.registerClass(
         ,
         this.schema.connect('changed::widget-position', _arg.restartExtension)
         ,
+        this.schema.connect('changed::calendar-language', _arg.restartExtension)
+        ,
+        this.schema.connect('changed::numbers-language', _arg.restartExtension)
+        ,
         this.schema.connect('changed::window-position', _arg.restartExtension)
       ];
 
@@ -190,7 +196,7 @@ const Indicator = GObject.registerClass(
       };
       // the icon shows the theme the button switches to
       const themeIcon = this._cssThemeID === '-thm1' ? 'moon' : 'sun';
-      const themeLabel = this._cssThemeID === '-thm1' ? 'تم تاریک' : 'تم روشن';
+      const themeLabel = this._cssThemeID === '-thm1' ? T('تم تاریک') : T('تم روشن');
       const footerButton = (name, label, onClick) => {
         const button = new St.Button({
           child: new St.Icon({ gicon: lucide(name, fg), icon_size: 20 }),
@@ -204,7 +210,7 @@ const Indicator = GObject.registerClass(
         tip(button, label);
         actionButtons.add_child(button);
       };
-      footerButton('settings', 'تنظیمات', _arg.openPreferences);
+      footerButton('settings', T('تنظیمات'), _arg.openPreferences);
       footerButton(themeIcon, themeLabel, toggleTheme);
 
       // Right-click on the panel label: same actions plus copy-date
@@ -216,15 +222,17 @@ const Indicator = GObject.registerClass(
         const item = new PopupMenu.PopupImageMenuItem(label, lucide(name, '#eeeeee'));
         item.connect('activate', onActivate);
         // Persian items: icon on the right, text right-aligned beside it
-        const box = item.actor ?? item;
-        box.remove_child(item._icon); box.add_child(item._icon);
-        item.label.set({ x_expand: true, x_align: Clutter.ActorAlign.END });
+        if (isRtl()) { // English keeps the default LTR layout
+          const box = item.actor ?? item;
+          box.remove_child(item._icon); box.add_child(item._icon);
+          item.label.set({ x_expand: true, x_align: Clutter.ActorAlign.END });
+        }
         this._ctxMenu.addMenuItem(item);
       };
-      ctxItem('copy', 'کپی تاریخ امروز', () => St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, this._dateText ?? ''));
+      ctxItem('copy', T('کپی تاریخ امروز'), () => St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, this._dateText ?? ''));
       ctxItem(themeIcon, themeLabel, toggleTheme);
       this._ctxMenu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
-      ctxItem('settings', 'تنظیمات', _arg.openPreferences);
+      ctxItem('settings', T('تنظیمات'), _arg.openPreferences);
       // PanelMenu.Button's own 'event' handler would toggle the calendar popup, so intercept the secondary button first
       // GNOME 49+ toggles the calendar from a Clutter.ClickGesture on any button; restrict it to the primary one
       if (this._clickGesture) this._clickGesture.required_button = Clutter.BUTTON_PRIMARY;
@@ -249,7 +257,7 @@ const Indicator = GObject.registerClass(
           that._calendar.actor.grab_key_focus();
           if (!that.schema.get_boolean('hint-shown')) {
             that.schema.set_boolean('hint-shown', true);
-            bottomBarLabel.set_text('نکته: روی عنوان ماه بزنید تا ماه/سال بپرید • 🔍 جست‌وجو');
+            bottomBarLabel.set_text(T('نکته: روی عنوان ماه بزنید تا ماه/سال بپرید • 🔍 جست‌وجو'));
           }
         }
       });
@@ -307,7 +315,7 @@ const Indicator = GObject.registerClass(
       if (skip_notification) {
         let notifyTxt = "";
         for (let evObj of events[0]) {
-          notifyTxt += Str.numbersFormat(evObj.symbol + ' ' + evObj.event + ((evObj.holiday) ? ' (تعطیل)' : '') + "\n");
+          notifyTxt += Str.numbersFormat(evObj.symbol + ' ' + evObj.event + ((evObj.holiday) ? T(' (تعطیل)') : '') + "\n");
         }
         notify(
           Str.numbersFormat(
@@ -351,7 +359,7 @@ const Indicator = GObject.registerClass(
           }
           if (next && ramadan) {
             const left = next[1] + (tomorrow ? 1440 : 0) - nowMin;
-            suffix = '  ·  ' + Str.numbersFormat((next[0] === 'maghrib' ? 'افطار ' : 'اِمساک ') + times[next[0]] + ' (' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') + ' مانده)');
+            suffix = '  ·  ' + Str.numbersFormat((next[0] === 'maghrib' ? T('افطار ') : T('اِمساک ')) + times[next[0]] + ' (' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') + T(' مانده)'));
           } else if (next) suffix = '  ·  ' + Str.numbersFormat(PT.persianMap[next[0]] + ' ' + times[next[0]]);
         } catch (e) {
           console.error('jalali-panel-calendar next prayer: ' + e);
@@ -374,17 +382,17 @@ const Indicator = GObject.registerClass(
       const today = new Tarikh.TarikhObject();
       if (this._upcomingJd === today.julianDay) return;
       this._upcomingJd = today.julianDay;
-      const when = (n, title) => Str.numbersFormat(n === 0 ? 'امروز: ' + title : n === 1 ? 'فردا: ' + title : n + ' روز تا ' + title);
+      const when = (n, title) => Str.numbersFormat(n === 0 ? T('امروز: ') + title : n === 1 ? T('فردا: ') + title : n + T(' روز تا ') + title);
       const lines = [this._calendar._nextHolidayText(today)];
       const nowruz = daysUntil(parsePersonal('1/1 x'), today, 60);
-      if (nowruz !== null && nowruz > 0 && today.persianMonth === 12) lines.push(when(nowruz, 'نوروز'));
+      if (nowruz !== null && nowruz > 0 && today.persianMonth === 12) lines.push(when(nowruz, T('نوروز')));
       lines.push(...this._calendar._pinnedLines(today));
       for (const p of this.schema.get_strv('personal-events').map(parsePersonal).filter((p) => p && !p.pin)) {
         const n = daysUntil(p, today, 7);
         if (n !== null) lines.push(when(n, p.title));
       }
       const out = [...new Set(lines.filter(Boolean))];
-      out.forEach((l) => notify('رویداد پیش‌رو', l)); // one entry per line; collapsed notifications show only one line
+      out.forEach((l) => notify(T('رویداد پیش‌رو'), l)); // one entry per line; collapsed notifications show only one line
     }
 
     // Personal event reminders: timed ones from `reminder-minutes` minutes before (or the event's own @N) until the start,
@@ -395,7 +403,7 @@ const Indicator = GObject.registerClass(
       if (this._upcomingJd === today.julianDay) return;
       this._upcomingJd = today.julianDay;
       const lines = [this._calendar._nextHolidayText(today), ...this._calendar._pinnedLines(today)].filter(Boolean);
-      if (lines.length) notify('رویدادهای پیش‌رو', lines.join('\n'));
+      if (lines.length) notify(T('رویدادهای پیش‌رو'), lines.join('\n'));
     }
 
     checkReminders() {
@@ -417,7 +425,7 @@ const Indicator = GObject.registerClass(
           const key = day.julianDay + '|' + raw;
           if (!occursOn(p, day) || left < 0 || left > lead || this._fired.has(key)) continue;
           this._fired.add(key);
-          const when = left === 0 ? 'اکنون' : left >= 1440 ? Math.round(left / 1440) + ' روز دیگر' : left >= 60 ? Math.round(left / 60) + ' ساعت دیگر' : left + ' دقیقه دیگر';
+          const when = left === 0 ? T('اکنون') : left >= 1440 ? Math.round(left / 1440) + T(' روز دیگر') : left >= 60 ? Math.round(left / 60) + T(' ساعت دیگر') : left + T(' دقیقه دیگر');
           notify('★ ' + Str.numbersFormat(p.title), Str.numbersFormat((p.time ?? '') + ' (' + when + ')'));
         }
       }
@@ -471,7 +479,7 @@ const Indicator = GObject.registerClass(
             settings.TextNotify === 'always' ||
             (settings.ShowTime === 'ramazan' && ramadan) ||
             !(settings.PlaySound === 'never' || (settings.PlaySound === 'ramazan' && !ramadan))
-          ) notify(Str.numbersFormat(pre + ' دقیقه به ' + this.NewPrayTimes.persianMap[tName] + ' به اُفق ' + this.schema.get_string('praytime-city') + ' / ساعت ' + timeStr));
+          ) notify(Str.numbersFormat(pre + T(' دقیقه به ') + this.NewPrayTimes.persianMap[tName] + T(' به اُفق ') + this.schema.get_string('praytime-city') + T(' / ساعت ') + timeStr));
         }
 
         if (timeStr !== nowHM) {// now: is_not pray_time
@@ -494,10 +502,10 @@ const Indicator = GObject.registerClass(
         ) {
           notifyIsEnable = true;
           notify(
-            this.NewPrayTimes.persianMap[tName] + ' به اُفق ' + this.schema.get_string('praytime-city') +
-            ' / ساعت ' + Str.numbersFormat(_prayTimes['main'][tName]) + (
+            this.NewPrayTimes.persianMap[tName] + T(' به اُفق ') + this.schema.get_string('praytime-city') +
+            T(' / ساعت ') + Str.numbersFormat(_prayTimes['main'][tName]) + (
               (_prayTimes['main'][tName] === timeStr) ?
-                '' : ' _ احتیاط ' + Str.numbersFormat(timeStr)
+                '' : T(' _ احتیاط ') + Str.numbersFormat(timeStr)
             )
           );
         }
@@ -521,13 +529,13 @@ const Indicator = GObject.registerClass(
         // "Mute today": no sound is played but the text notification still appears
         const muted = this.schema.get_int('praytime-mute-jd') === new Tarikh.TarikhObject().julianDay;
         if (
-          (muted || !sound.player(settings.SoundUri, this.NewPrayTimes.persianMap[tName] + ' به اُفق ' + this.schema.get_string('praytime-city'))) &&
+          (muted || !sound.player(settings.SoundUri, this.NewPrayTimes.persianMap[tName] + T(' به اُفق ') + this.schema.get_string('praytime-city'))) &&
           !notifyIsEnable
         ) notify(
-          this.NewPrayTimes.persianMap[tName] + ' به اُفق ' + this.schema.get_string('praytime-city') +
-          ' / ساعت ' + Str.numbersFormat(_prayTimes['main'][tName]) + (
+          this.NewPrayTimes.persianMap[tName] + T(' به اُفق ') + this.schema.get_string('praytime-city') +
+          T(' / ساعت ') + Str.numbersFormat(_prayTimes['main'][tName]) + (
             (_prayTimes['main'][tName] === timeStr) ?
-              '' : ' _ احتیاط ' + Str.numbersFormat(timeStr)
+              '' : T(' _ احتیاط ') + Str.numbersFormat(timeStr)
           )
         );
 
@@ -618,7 +626,7 @@ export default class JalaliPanelExtension extends Extension {
     );
     _indicator.updateDate(_indicator.schema.get_boolean('startup-notification'), true);
     _unpatchDateMenu = patchDateMenuEvents(_indicator.schema);
-    _unRtl = rtlShellMessages();
+    _unRtl = L.ui === 'fa' ? rtlShellMessages() : () => { };
 
     // update indicator Loop
     _timers.push(GLib.timeout_add_seconds(

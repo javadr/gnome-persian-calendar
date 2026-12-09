@@ -41,7 +41,7 @@ pack:
 	if unzip -l dist/*.zip | grep -q gschemas.compiled; then echo "WARNING: compiled schema in zip"; else echo "OK: no compiled schema"; fi
 
 test:
-	node tests/personal-events.test.mjs
+	for t in tests/*.test.mjs; do node $$t || exit 1; done
 
 # Release: set the semver name and bump the build number in metadata.json.
 bump:

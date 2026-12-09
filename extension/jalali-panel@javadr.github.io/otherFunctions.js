@@ -1,5 +1,6 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import { L } from './i18n.js';
 
 // Lucide icon (icons/<name>.svg) as a GIcon, stroke recolored since shell can't theme non-symbolic SVGs
 export const lucide = (name, color = '#eeeeee') => {
@@ -10,7 +11,7 @@ export const lucide = (name, color = '#eeeeee') => {
 
 export const Str = {
 
-  numbersFormat: (str, out = 'fa') => {
+  numbersFormat: (str, out = L.num) => {
     let enums = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
     let pnums = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
     return (out === 'fa') ? replaceStr(enums, pnums, str) : replaceStr(pnums, enums, str);
@@ -37,6 +38,18 @@ export const Str = {
         weekdayLong: ['‫السبت', '‫الأحد', '‫الاثنين', '‫الثلاثاء', '‫الأربعاء', '‫الخميس', '‫الجمعة'],
       }
     };
+    if (L.cal === 'en') {
+      phrases.persian = {
+        monthShort: ['Far', 'Ord', 'Kho', 'Tir', 'Mor', 'Sha', 'Meh', 'Aba', 'Aza', 'Dey', 'Bah', 'Esf'],
+        monthLong: ['Farvardin', 'Ordibehesht', 'Khordad', 'Tir', 'Mordad', 'Shahrivar', 'Mehr', 'Aban', 'Azar', 'Dey', 'Bahman', 'Esfand'],
+        weekdayShort: phrases.gregorian.weekdayShort, weekdayLong: phrases.gregorian.weekdayLong,
+      };
+      phrases.islamic = {
+        monthShort: ['Muh', 'Saf', 'Rb1', 'Rb2', 'Jm1', 'Jm2', 'Raj', 'Sha', 'Ram', 'Shw', 'DhQ', 'DhH'],
+        monthLong: ['Muharram', 'Safar', "Rabi' I", "Rabi' II", 'Jumada I', 'Jumada II', 'Rajab', "Sha'ban", 'Ramadan', 'Shawwal', "Dhu al-Qi'dah", 'Dhu al-Hijjah'],
+        weekdayShort: phrases.gregorian.weekdayShort, weekdayLong: phrases.gregorian.weekdayLong,
+      };
+    }
     let find = ['%Y', '%y', '%MM', '%mm', '%M', '%m', '%D', '%d', '%WW', '%ww'];
     let replaceArr = [
       year,

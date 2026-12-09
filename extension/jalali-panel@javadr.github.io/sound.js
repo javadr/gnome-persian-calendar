@@ -1,5 +1,6 @@
 
 import Gio from 'gi://Gio';
+import { T } from './i18n.js';
 
 
 
@@ -27,7 +28,7 @@ export const sounds = {
   // ],
 };
 
-export const player = (path, title = 'اوقات شرعی') => {
+export const player = (path, title = T('اوقات شرعی')) => {
   if (!path || typeof path !== 'string') return false;
   try {
     let file = Gio.File.new_for_path(path);

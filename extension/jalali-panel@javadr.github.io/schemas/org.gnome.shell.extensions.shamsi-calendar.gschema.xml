@@ -5,17 +5,17 @@
     </key>
 
     <!-- view -->
-    <key name="settings-language" type="s">      <!-- for later -->
-      <default>'fa_IR.UTF-8'</default>
-      <summary>Settings (prefs) language</summary>
+    <key name="settings-language" type="s">
+      <default>'fa'</default>
+      <summary>Settings (prefs) language: fa or en</summary>
     </key>
-    <key name="calendar-language" type="s">      <!-- for later -->
-      <default>'fa_IR.UTF-8'</default>
-      <summary>Calendar language</summary>
+    <key name="calendar-language" type="s">
+      <default>'fa'</default>
+      <summary>Calendar language: fa or en</summary>
     </key>
-    <key name="numbers-language" type="s">      <!-- for later -->
-      <default>'fa_IR.UTF-8'</default>
-      <summary>Numbers language</summary>
+    <key name="numbers-language" type="s">
+      <default>'fa'</default>
+      <summary>Numbers language: fa or en</summary>
     </key>
     <key name="dark-theme-id" type="i">
       <default>0</default>

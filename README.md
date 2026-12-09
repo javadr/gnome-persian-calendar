@@ -15,6 +15,7 @@ Persian (Jalali/Shamsi) calendar, prayer times and Azan for the GNOME top bar (�
 - Optional international holidays and observances: Germany, USA, Canada, Austria, and a computer-science history set
 - Nowruz equinox moment (تحویل سال) for the displayed year
 - Optional week numbers, configurable week start and weekend days
+- Persian or English interface, chosen separately for preferences, calendar popup (text, month/weekday names, LTR/RTL layout) and digits (Persian ۱۲۳ / Latin 123). Event titles and city names are still Persian only
 - Configurable display formats for the Shamsi, Hijri and Gregorian dates
 - Month/year jump picker (click the title) and keyboard navigation (arrows, PageUp/PageDown, Home)
 - Countdown to the next official holiday
