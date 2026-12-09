@@ -16,7 +16,7 @@ import * as sound from './sound.js';
 import * as tahvil from './tahvil.js';
 
 // Text direction: keep the symbol (US/DE/CA) and Latin phrases in parentheses from being reordered inside right-to-left text
-const evText = (o) => '\u200F' + (/^[A-Z]{2}$/.test(o.symbol) ? '• ' : '') + o.symbol + '\u200F ' + o.event.replace(/\([A-Za-z][^)]*\)/g, '\u2066$&\u2069');
+const evText = (o) => '\u200F' + (/^[A-Z]{2}(·[A-Z]{2})*$/.test(o.symbol) ? '• ' : '') + o.symbol + '\u200F ' + o.event.replace(/\([A-Za-z][^)]*\)/g, '\u2066$&\u2069');
 const player = sound.player;
 
 export class Calendar {
