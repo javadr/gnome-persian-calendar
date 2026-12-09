@@ -11,7 +11,11 @@ Persian (Jalali/Shamsi) calendar, prayer times and Azan for the GNOME top bar (�
 **Calendar and dates**
 
 - Shows the Shamsi, Hijri (lunar) and Gregorian dates together, plus the moon phase
-- Official holidays and occasions of the Iranian calendar (Persian, Islamic, Gregorian, ancient Persian)
+- Official holidays and occasions of the Iranian calendar (Persian, Islamic, Gregorian, ancient Persian), each source switchable in preferences
+- Optional international holidays and observances: Germany, USA, Canada, Austria, and a computer-science history set
+- Nowruz equinox moment (تحویل سال) for the displayed year
+- Optional week numbers, configurable week start and weekend days
+- Configurable display formats for the Shamsi, Hijri and Gregorian dates
 - Month/year jump picker (click the title) and keyboard navigation (arrows, PageUp/PageDown, Home)
 - Countdown to the next official holiday
 - Event search (current and next Persian year)
@@ -25,22 +29,26 @@ Persian (Jalali/Shamsi) calendar, prayer times and Azan for the GNOME top bar (�
 - `.ics` import/export and JSON backup (in preferences)
 - Read-only events from the system calendar (GNOME Calendar / Evolution)
 - Optional ★N badge on the panel label for today's events
+- Events also appear in GNOME's own date menu (the "Today" list and calendar dots)
+- Individual built-in events can be hidden
 
 **Prayer times**
 
 - Times for Iranian cities or custom coordinates, with several calculation methods and advanced settings
 - Azan playback (a separate sound per prayer), mute today's Azan, optional notification N minutes before each prayer
-- Qibla direction (angle and arrow)
+- Qibla direction (angle and arrow) and a sun timeline of the day (sunrise, noon, sunset, night)
 - Next prayer on the panel label; Ramadan mode (countdown to Iftar / Imsak)
 
 **Appearance and accessibility**
 
 - Light/dark themes, custom font and colors (including personal/system event colors), vertical or horizontal layout, RTL
+- Panel label position and format, text size, default tab and bottom-bar text, startup notification
+- Backup and restore of all settings (JSON) in preferences
 - High-contrast mode and compact cells for large system text
 
 ## Personal events
 
-Events are stored in the `personal-events` setting (type `as`, one string per event). Add them from the events tab of the calendar popup. Listing, deleting, `.ics` export, `.ics` import and JSON backup are in the extension preferences (gnome_46-51). gnome_45 has no preferences UI for them; use `dconf`:
+Events are stored in the `personal-events` setting (type `as`, one string per event). Add them from the events tab of the calendar popup. Listing, deleting, `.ics` export, `.ics` import and JSON backup are in the extension preferences. To edit the setting directly, use `dconf`:
 
 ```sh
 dconf read  /org/gnome/shell/extensions/shamsi-calendar/personal-events
@@ -92,17 +100,17 @@ make install
 
 **Uninstall:** `make uninstall` (keeps your settings; the command to reset them is in the `Makefile`).
 
-**Build upload zips** (for extensions.gnome.org): `make pack` writes one zip per GNOME range into `dist/`.
+**Build upload zips** (for extensions.gnome.org): `make pack` writes the zip into `dist/`.
 
 ## Compatibility
 
-| Folder                  | GNOME Shell | Notes                                                                                                                   |
-| ----------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `extension/gnome_46-51` | 46 – 51     | Full and actively maintained                                                                                            |
-| `extension/gnome_45`    | 45          | All features, but no preferences UI for personal events (edit with `dconf`), no `.ics` import/export and no JSON backup |
+GNOME Shell 46 – 51 (`extension/jalali-panel@javadr.github.io`). GNOME 45 is no longer supported.
 
-## Documentation
+## Development
 
-- Pure-logic tests (no gnome-shell needed): `make test`
+- Pure-logic tests (personal events, ICS import, qibla, fasting; no gnome-shell needed): `make test`
+- Release: `make bump V=x.y.z` sets `version-name` in `metadata.json` and increments the integer build `version`. Never edit those by hand.
+- After editing the gschema XML, recompile it: `glib-compile-schemas extension/jalali-panel@javadr.github.io/schemas/` (`make install` does this too).
+- Logs: `journalctl /usr/bin/gnome-shell | rg 'jalali-panel@javadr.github.io'`
 
 License: GPL-3.0

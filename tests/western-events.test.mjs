@@ -1,11 +1,11 @@
 // Run: node tests/western-events.test.mjs
 import assert from 'node:assert/strict';
-import * as Tarikh from '../extension/gnome_46-51/jalali-panel@javadr.github.io/Tarikh.js';
-import { easter, COMMON_NA, COMMON_DACH } from '../extension/gnome_46-51/jalali-panel@javadr.github.io/events/westernCalendar.js';
-import de from '../extension/gnome_46-51/jalali-panel@javadr.github.io/events/germanEvents.js';
-import us from '../extension/gnome_46-51/jalali-panel@javadr.github.io/events/usEvents.js';
-import ca from '../extension/gnome_46-51/jalali-panel@javadr.github.io/events/canadianEvents.js';
-import at from '../extension/gnome_46-51/jalali-panel@javadr.github.io/events/austrianEvents.js';
+import * as Tarikh from '../extension/jalali-panel@javadr.github.io/Tarikh.js';
+import { easter, COMMON_NA, COMMON_DACH } from '../extension/jalali-panel@javadr.github.io/events/westernCalendar.js';
+import de from '../extension/jalali-panel@javadr.github.io/events/germanEvents.js';
+import us from '../extension/jalali-panel@javadr.github.io/events/usEvents.js';
+import ca from '../extension/jalali-panel@javadr.github.io/events/canadianEvents.js';
+import at from '../extension/jalali-panel@javadr.github.io/events/austrianEvents.js';
 
 const obj = (y) => { const o = new Tarikh.TarikhObject(); o.gregorian = [y, 6, 1]; return o; };
 const find = (E, y, m, d, re) => (new E(Tarikh, obj(y)).events[m][d]?.[0] ?? []).some(([t]) => re.test(t));

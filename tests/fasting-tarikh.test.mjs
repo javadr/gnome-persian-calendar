@@ -1,7 +1,7 @@
 // Run: node tests/fasting-tarikh.test.mjs
 import assert from 'node:assert/strict';
-import * as Tarikh from '../extension/gnome_46-51/jalali-panel@javadr.github.io/Tarikh.js';
-import fasting from '../extension/gnome_46-51/jalali-panel@javadr.github.io/events/fastingEvents.js';
+import * as Tarikh from '../extension/jalali-panel@javadr.github.io/Tarikh.js';
+import fasting from '../extension/jalali-panel@javadr.github.io/events/fastingEvents.js';
 
 const g = (y, m, d) => { const o = new Tarikh.TarikhObject(); o.gregorian = [y, m, d]; return o; };
 
