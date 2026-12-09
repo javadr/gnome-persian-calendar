@@ -101,8 +101,6 @@ make install
 | `extension/gnome_46-51` | 46 – 51     | Full and actively maintained                                                                                            |
 | `extension/gnome_45`    | 45          | All features, but no preferences UI for personal events (edit with `dconf`), no `.ics` import/export and no JSON backup |
 
-Version details: [`extension/Versions.txt`](extension/Versions.txt)
-
 ## Documentation
 
 - Pure-logic tests (no gnome-shell needed): `make test`
