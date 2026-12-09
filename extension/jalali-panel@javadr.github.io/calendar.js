@@ -2,6 +2,7 @@ import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 import Pango from 'gi://Pango';
 import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
 
 import { Str, getPrayTimeSetting, lucide } from './otherFunctions.js';
 import { tip } from './tooltip.js';
@@ -338,7 +339,7 @@ export class Calendar {
   // shortcut: only these two years are searched (each year builds the event list about 365 times)
   _searchEvents = (query) => {
     const norm = (s) => s.replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/\s+/g, ' ').trim();
-    const q = norm(query);
+    const q = norm(query).toLowerCase();
     const found = [];
     if (!q) return found;
     const year = this._selectedDateObj.persianYear;
@@ -347,7 +348,7 @@ export class Calendar {
     for (let jd = Tarikh.persian_to_julianDay(year, 1, 1); jd < end && found.length < 12; jd++) {
       day.julianDay = jd;
       for (const ev of new Events.Events(day, this.schema).getEvents()[0]) {
-        if (norm(ev.event).includes(q)) { found.push({ jd, text: norm(ev.event), symbol: ev.symbol, y: day.persianYear, m: day.persianMonth, d: day.persianDay }); break; }
+        if (norm(ev.event).toLowerCase().includes(q)) { found.push({ jd, text: norm(ev.event), symbol: ev.symbol, y: day.persianYear, m: day.persianMonth, d: day.persianDay, gm: day.gregorianMonth, gd: day.gregorianDay }); break; }
       }
     }
     return found;
@@ -358,7 +359,7 @@ export class Calendar {
     for (let i = this._firstDayIndex; i < children.length; i++) children[i].destroy();
     this._monthLabel.text = T('جست‌وجوی مناسبت‌ها');
     const box = new St.BoxLayout({ orientation: Clutter.Orientation.VERTICAL, x_expand: true, style: 'spacing: 4px;' });
-    const entry = new St.Entry({ hint_text: T('نام مناسبت… (Enter)'), x_expand: true, style_class: 'shcalendar-font', text: this._lastQuery ?? '' });
+    const entry = new St.Entry({ hint_text: T('نام مناسبت…'), x_expand: true, style_class: 'shcalendar-font', text: this._lastQuery ?? '' });
     const results = new St.BoxLayout({ orientation: Clutter.Orientation.VERTICAL, x_expand: true, style: 'spacing: 2px;' });
     const run = () => {
       this._lastQuery = entry.text;
@@ -366,7 +367,7 @@ export class Calendar {
       const found = this._searchEvents(entry.text);
       if (!found.length && entry.text.trim()) results.add_child(new St.Label({ text: T('موردی پیدا نشد'), style_class: 'shcalendar-font' }));
       for (const r of found) {
-        const text = Str.numbersFormat(r.d + ' ' + Tarikh.mName.shamsi[r.m] + ' ' + r.y + ' — ' + r.symbol + ' ' + r.text);
+        const text = Str.numbersFormat(r.d + ' ' + Tarikh.mName.shamsi[r.m] + ' ' + r.y + ' (' + r.gd + ' ' + Tarikh.mName.miladi[r.gm] + ') — ' + r.symbol + ' ' + r.text);
         const btn = new St.Button({
           label: text.length > 48 ? text.slice(0, 47) + '…' : text,
           x_align: Clutter.ActorAlign.START,
@@ -381,6 +382,13 @@ export class Calendar {
       }
     };
     entry.clutter_text.connect('activate', run);
+    // Search as you type, debounced because each search builds ~730 days of events
+    let timer = 0;
+    entry.clutter_text.connect('text-changed', () => {
+      if (timer) GLib.source_remove(timer);
+      timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 300, () => { timer = 0; run(); return GLib.SOURCE_REMOVE; });
+    });
+    entry.connect('destroy', () => { if (timer) GLib.source_remove(timer); });
     box.add_child(entry);
     box.add_child(results);
     this.actorRight.layout_manager.attach(box, 0, 2, 7, 5);
@@ -986,7 +994,7 @@ export class Calendar {
 
       // Quick add of a personal event for the selected day
       const addRow = new St.BoxLayout({ x_expand: true });
-      const addEntry = new St.Entry({ hint_text: T('افزودن رویداد…'), x_expand: true, style_class: 'shcalendar-font', style: this._rtl ? '' : 'border-radius: 0 0 0 1.4em;' });
+      const addEntry = new St.Entry({ hint_text: T('افزودن رویداد…'), x_expand: true, style_class: 'shcalendar-font', style: this._rtl ? 'border-radius: 0 0 1.4em 0;' : 'border-radius: 0 0 0 1.4em;' });
       const yearlyBtn = new St.Button({
         label: Str.numbersFormat(repeatLabel(this._pevRepeat)),
         style_class: 'shcalendar-tab shcalendar-tab' + this.cssThemeID

@@ -19,7 +19,7 @@ const EN = {
   'امروز': 'Today', 'جست‌وجو': 'Search', '٪': '%', 'نوروز ': 'Nowruz ',
   'امروز: ': 'Today: ', 'فردا: ': 'Tomorrow: ', ' روز تا ': ' days until ', ' · تحویل ': ' · equinox ', ' اسفند ': ' Esfand ',
   'امروز تعطیل است: ': 'Holiday today: ', 'فردا تعطیل است: ': 'Holiday tomorrow: ',
-  'جست‌وجوی مناسبت‌ها': 'Search events', 'نام مناسبت… (Enter)': 'Event name… (Enter)', 'موردی پیدا نشد': 'Nothing found',
+  'جست‌وجوی مناسبت‌ها': 'Search events', 'نام مناسبت…': 'Event name…', 'موردی پیدا نشد': 'Nothing found',
   'ماه را انتخاب کنید  ▾': 'Choose a month  ▾', 'سال را انتخاب کنید  ▾': 'Choose a year  ▾',
   'شنبه': 'Saturday', 'یک‌شنبه': 'Sunday', 'دوشنبه': 'Monday', 'سه‌شنبه': 'Tuesday', 'چهارشنبه': 'Wednesday', 'پنج‌شنبه': 'Thursday', 'جمعه': 'Friday',
   ' روز قبل': ' days ago', ' روز بعد': ' days later',
