@@ -96,7 +96,7 @@ export class Calendar {
       const ids = [[a11y, a11y.connect('changed::high-contrast', apply)], [iface, iface.connect('changed::text-scaling-factor', apply)]];
       this.actor.connect('destroy', () => ids.forEach(([s, id]) => s.disconnect(id)));
     } catch (e) {
-      console.error('jalali-panel-calendar accessibility settings: ' + e);
+      console.error('gnome-persian-calendar accessibility settings: ' + e);
     }
   }
 

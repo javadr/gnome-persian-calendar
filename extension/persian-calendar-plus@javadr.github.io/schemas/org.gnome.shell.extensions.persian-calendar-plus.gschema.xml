@@ -1,5 +1,5 @@
-<schemalist gettext-domain="gnome-shell-extensions-shamsi-calendar">
-  <schema id="org.gnome.shell.extensions.shamsi-calendar" path="/org/gnome/shell/extensions/shamsi-calendar/">
+<schemalist gettext-domain="gnome-shell-extensions-persian-calendar-plus">
+  <schema id="org.gnome.shell.extensions.persian-calendar-plus" path="/org/gnome/shell/extensions/persian-calendar-plus/">
     <key name="schema-version" type="i">
       <default>44</default>
     </key>

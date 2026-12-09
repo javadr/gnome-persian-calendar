@@ -817,7 +817,7 @@ class App {
     // ───────── About ─────────
     const header = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 6, halign: Gtk.Align.CENTER, margin_top: 12, margin_bottom: 6 });
     header.append(new Gtk.Image({ gicon: lucide('calendar-days', '#3584e4'), pixel_size: 72 }));
-    header.append(new Gtk.Label({ label: meta.name ?? 'Jalali Panel Calendar', css_classes: ['title-1'] }));
+    header.append(new Gtk.Label({ label: meta.name ?? 'Persian Calendar Plus', css_classes: ['title-1'] }));
     header.append(new Gtk.Label({ label: T('نسخه‌ی ') + Str.numbersFormat(meta['version-name'] ?? meta.version ?? '?'), css_classes: ['dim-label'] }));
     header.append(new Gtk.Label({
       label: T('تقویم هجری شمسی، قمری و میلادی با مناسبت‌ها، رویدادهای شخصی و اوقات شرعی برای میزکار گنوم'),
@@ -837,8 +837,8 @@ class App {
 
     g = this._group(page.about, T('پیوندها'));
     [
-      [T('کد منبع و دریافت'), 'https://github.com/javadr/jalali-panel-calendar'],
-      [T('گزارش مشکل یا پیشنهاد'), 'https://github.com/javadr/jalali-panel-calendar/issues'],
+      [T('کد منبع و دریافت'), 'https://github.com/javadr/gnome-persian-calendar'],
+      [T('گزارش مشکل یا پیشنهاد'), 'https://github.com/javadr/gnome-persian-calendar/issues'],
     ].forEach(([title, url]) => {
       const row = new Adw.ActionRow({ title, subtitle: url, use_markup: false, activatable: true });
       row.add_suffix(new Gtk.Image({ gicon: lucide('external-link', '#888888') }));
@@ -855,14 +855,14 @@ class App {
       title: T('ذخیره‌ی همه‌ی تنظیمات'), transient_for: window, modal: true,
       action: Gtk.FileChooserAction.SAVE
     });
-    chooser.set_current_name('jalali-panel-calendar-settings.json');
+    chooser.set_current_name('gnome-persian-calendar-settings.json');
     chooser.connect('response', (native, response) => {
       if (response !== Gtk.ResponseType.ACCEPT) return;
       const settings = {};
       for (const key of this.schema.settings_schema.list_keys()) {
         if (!App.LOCAL_KEYS.includes(key)) settings[key] = this.schema.get_value(key).print(true);
       }
-      const json = JSON.stringify({ app: 'jalali-panel-calendar', settings }, null, 2);
+      const json = JSON.stringify({ app: 'gnome-persian-calendar', settings }, null, 2);
       native.get_file().replace_contents(json, null, false, Gio.FileCreateFlags.REPLACE_DESTINATION, null);
       window.add_toast(new Adw.Toast({ title: T('تنظیمات ذخیره شد') }));
     });
@@ -882,7 +882,7 @@ class App {
       try {
         const [, bytes] = native.get_file().load_contents(null);
         const data = JSON.parse(new TextDecoder().decode(bytes));
-        if (!['jalali-panel-calendar', 'shamsi-calendar'].includes(data.app) || typeof data.settings !== 'object') throw new Error('not a settings file');
+        if (!['gnome-persian-calendar', 'jalali-panel-calendar', 'shamsi-calendar'].includes(data.app) || typeof data.settings !== 'object') throw new Error('not a settings file');
         const sch = this.schema.settings_schema;
         for (const [key, text] of Object.entries(data.settings)) {
           if (App.LOCAL_KEYS.includes(key) || !sch.has_key(key)) continue;
@@ -893,7 +893,7 @@ class App {
           } catch (e) { /* skip invalid entry */ }
         }
       } catch (e) {
-        console.error('jalali-panel-calendar settings import failed: ' + e);
+        console.error('gnome-persian-calendar settings import failed: ' + e);
         window.add_toast(new Adw.Toast({ title: T('فایل تنظیمات معتبر نیست') }));
         return;
       }
@@ -908,7 +908,7 @@ class App {
       title: T('ذخیره‌ی پشتیبان رویدادهای شخصی'), transient_for: window, modal: true,
       action: Gtk.FileChooserAction.SAVE
     });
-    chooser.set_current_name('jalali-panel-calendar-personal-events.json');
+    chooser.set_current_name('gnome-persian-calendar-personal-events.json');
     chooser.connect('response', (native, response) => {
       if (response !== Gtk.ResponseType.ACCEPT) return;
       const json = JSON.stringify({ personalEvents: this.schema.get_strv('personal-events') }, null, 2);
@@ -939,7 +939,7 @@ class App {
         }
         this.schema.set_strv('personal-events', list);
       } catch (e) {
-        console.error('jalali-panel-calendar restore failed: ' + e);
+        console.error('gnome-persian-calendar restore failed: ' + e);
         window.add_toast(new Adw.Toast({ title: T('فایل پشتیبان معتبر نیست') }));
         return;
       }
@@ -967,7 +967,7 @@ class App {
         }
         this.schema.set_strv('personal-events', list);
       } catch (e) {
-        console.error('jalali-panel-calendar ics import failed: ' + e);
+        console.error('gnome-persian-calendar ics import failed: ' + e);
         window.add_toast(new Adw.Toast({ title: T('فایل ICS معتبر نیست') }));
         return;
       }
@@ -982,12 +982,12 @@ class App {
       title: T('ذخیره‌ی مناسبت‌ها'), transient_for: window, modal: true,
       action: Gtk.FileChooserAction.SAVE
     });
-    chooser.set_current_name('jalali-panel-calendar.ics');
+    chooser.set_current_name('gnome-persian-calendar.ics');
     chooser.connect('response', (native, response) => {
       if (response !== Gtk.ResponseType.ACCEPT) return;
       const y0 = new Tarikh.TarikhObject().persianYear;
       const pad = (n) => String(n).padStart(2, '0');
-      const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//jalali-panel-calendar//FA', 'CALSCALE:GREGORIAN'];
+      const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//gnome-persian-calendar//FA', 'CALSCALE:GREGORIAN'];
       for (let jd = Tarikh.persian_to_julianDay(y0, 1, 1); jd < Tarikh.persian_to_julianDay(y0 + 2, 1, 1); jd++) {
         const day = new Tarikh.TarikhObject();
         day.julianDay = jd;
@@ -995,7 +995,7 @@ class App {
         next.julianDay = jd + 1;
         const ymd = (o) => '' + o.gregorianYear + pad(o.gregorianMonth) + pad(o.gregorianDay);
         new Events.Events(day, this.schema).getEvents()[0].forEach((ev, i) => {
-          lines.push('BEGIN:VEVENT', 'UID:' + ymd(day) + '-' + i + '@jalali-panel-calendar',
+          lines.push('BEGIN:VEVENT', 'UID:' + ymd(day) + '-' + i + '@gnome-persian-calendar',
             'DTSTAMP:' + ymd(new Tarikh.TarikhObject()) + 'T000000Z',
             'DTSTART;VALUE=DATE:' + ymd(day), 'DTEND;VALUE=DATE:' + ymd(next),
             'SUMMARY:' + ev.event.replace(/\s+/g, ' ').trim().replace(/([,;\\])/g, '\\$1'),

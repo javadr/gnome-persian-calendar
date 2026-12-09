@@ -1,7 +1,7 @@
 # make install | uninstall | pack | test | bump V=x.y.z
-UUID  := jalali-panel@javadr.github.io
+UUID  := persian-calendar-plus@javadr.github.io
 EXTS  := $(HOME)/.local/share/gnome-shell/extensions
-FONTS := $(HOME)/.local/share/fonts/jalali-panel
+FONTS := $(HOME)/.local/share/fonts/persian-calendar-plus
 
 .PHONY: install uninstall pack test bump
 
@@ -23,7 +23,7 @@ install:
 	echo " Wayland => logOut + logIn;  Xorg => Alt+F2 -> r -> Enter"; fi
 
 # Remove the extension plus the font; settings are kept
-# (reset them too: dconf reset -f /org/gnome/shell/extensions/shamsi-calendar/).
+# (reset them too: dconf reset -f /org/gnome/shell/extensions/persian-calendar-plus/).
 uninstall:
 	@for u in $(UUID); do \
 		gnome-extensions disable $$u >/dev/null 2>&1; \

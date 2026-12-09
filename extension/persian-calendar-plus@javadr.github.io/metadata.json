@@ -1,0 +1,18 @@
+{
+  "description": "اوقات شرعی و اذان، رویدادهای شخصی، تعطیلات رسمی ایران و تبدیل تاریخ، در کنار تقویم هجری شمسی، قمری و میلادی در نوار بالای گنوم\n\nPersian (Jalali/Shamsi) calendar with prayer times and Azan, personal events (with .ics import/export), Iranian holidays and a date converter, alongside the Jalali, Islamic and Gregorian calendars in the GNOME top bar.\nFork of SCR-IR/gnome-shamsi-calendar (original author: jdf.scr.ir).",
+  "name": "Persian Calendar Plus",
+  "original-authors": "jdf.scr.ir",
+  "shell-version": [
+    "46",
+    "47",
+    "48",
+    "49",
+    "50",
+    "51"
+  ],
+  "url": "https://github.com/javadr/gnome-persian-calendar",
+  "uuid": "persian-calendar-plus@javadr.github.io",
+  "settings-schema": "org.gnome.shell.extensions.persian-calendar-plus",
+  "version": 116,
+  "version-name": "1.2.4"
+}

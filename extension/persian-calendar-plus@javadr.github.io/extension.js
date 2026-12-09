@@ -367,7 +367,7 @@ const Indicator = GObject.registerClass(
             suffix = '  ·  ' + Str.numbersFormat((next[0] === 'maghrib' ? T('افطار ') : T('اِمساک ')) + times[next[0]] + ' (' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') + T(' مانده)'));
           } else if (next) suffix = '  ·  ' + Str.numbersFormat(PT.persianMap[next[0]] + ' ' + times[next[0]]);
         } catch (e) {
-          console.error('jalali-panel-calendar next prayer: ' + e);
+          console.error('gnome-persian-calendar next prayer: ' + e);
         }
       }
       // ★N: number of today's personal and system-calendar events

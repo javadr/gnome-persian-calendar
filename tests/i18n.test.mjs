@@ -1,10 +1,10 @@
 // Every Persian T('…') key in the UI code has an English entry, and English mode swaps month/weekday names.
 import fs from 'node:fs';
 import assert from 'node:assert';
-import { L, T } from '../extension/jalali-panel@javadr.github.io/i18n.js';
-import * as Tarikh from '../extension/jalali-panel@javadr.github.io/Tarikh.js';
+import { L, T } from '../extension/persian-calendar-plus@javadr.github.io/i18n.js';
+import * as Tarikh from '../extension/persian-calendar-plus@javadr.github.io/Tarikh.js';
 
-const dir = 'extension/jalali-panel@javadr.github.io/';
+const dir = 'extension/persian-calendar-plus@javadr.github.io/';
 L.ui = 'en';
 const missing = [];
 for (const f of ['calendar.js', 'extension.js', 'prefs.js', 'sound.js', 'events/personalEvents.js']) {

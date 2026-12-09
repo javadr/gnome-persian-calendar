@@ -1,6 +1,6 @@
-# Jalali Panel Calendar for GNOME Shell
+# Persian Calendar Plus for GNOME Shell
 
-Persian (Jalali/Shamsi) calendar, prayer times and Azan for the GNOME top bar (تقویم هجری‌شمسی، اوقات شرعی و اذان). Extension uuid: `jalali-panel@javadr.github.io`.
+Persian (Jalali/Shamsi) calendar, prayer times and Azan for the GNOME top bar (تقویم هجری‌شمسی، اوقات شرعی و اذان). Extension uuid: `persian-calendar-plus@javadr.github.io`.
 
 ![Screenshot](Screenshot.gif)
 
@@ -50,8 +50,8 @@ Persian (Jalali/Shamsi) calendar, prayer times and Azan for the GNOME top bar (�
 Events are stored in the `personal-events` setting (type `as`, one string per event). Add them from the events tab of the calendar popup. Listing, deleting, `.ics` export, `.ics` import and JSON backup are in the extension preferences. To edit the setting directly, use `dconf`:
 
 ```sh
-dconf read  /org/gnome/shell/extensions/shamsi-calendar/personal-events
-dconf write /org/gnome/shell/extensions/shamsi-calendar/personal-events "['1/1 Nowruz']"
+dconf read  /org/gnome/shell/extensions/persian-calendar-plus/personal-events
+dconf write /org/gnome/shell/extensions/persian-calendar-plus/personal-events "['1/1 Nowruz']"
 ```
 
 ### Line format
@@ -90,8 +90,8 @@ w0 18:00 Gym
 **From source:**
 
 ```sh
-git clone https://github.com/javadr/jalali-panel-calendar
-cd jalali-panel-calendar
+git clone https://github.com/javadr/gnome-persian-calendar
+cd gnome-persian-calendar
 make install
 ```
 
@@ -103,13 +103,13 @@ make install
 
 ## Compatibility
 
-GNOME Shell 46 – 51 (`extension/jalali-panel@javadr.github.io`).
+GNOME Shell 46 – 51 (`extension/persian-calendar-plus@javadr.github.io`).
 
 ## Development
 
 - Pure-logic tests (personal events, ICS import, qibla, fasting; no gnome-shell needed): `make test`
 - Release: `make bump V=x.y.z` sets `version-name` in `metadata.json` and increments the integer build `version`. Never edit those by hand.
-- After editing the gschema XML, recompile it: `glib-compile-schemas extension/jalali-panel@javadr.github.io/schemas/` (`make install` does this too).
-- Logs: `journalctl /usr/bin/gnome-shell | rg 'jalali-panel@javadr.github.io'`
+- After editing the gschema XML, recompile it: `glib-compile-schemas extension/persian-calendar-plus@javadr.github.io/schemas/` (`make install` does this too).
+- Logs: `journalctl /usr/bin/gnome-shell | rg 'persian-calendar-plus@javadr.github.io'`
 
 License: GPL-3.0. A fork of [SCR-IR/gnome-shamsi-calendar](https://github.com/SCR-IR/gnome-shamsi-calendar).
