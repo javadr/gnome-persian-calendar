@@ -15,7 +15,7 @@ import { qiblaText } from './qibla.js';
 import { REPEATS, daysUntil, normalizeInput, parsePersonal, personalDate, repeatKey, repeatLabel, setPin } from './events/personalEvents.js';
 
 // جهتِ متن: نماد (US/DE/CA) و عبارت‌های لاتین داخل پرانتز در متن راست‌به‌چپ جابه‌جا نشوند
-const evText = (o) => '\u200F' + (/^[A-Z]{2}$/.test(o.symbol) ? '● ' : '') + o.symbol + '\u200F ' + o.event.replace(/\([A-Za-z][^)]*\)/g, '\u2066$&\u2069');
+const evText = (o) => '\u200F' + (/^[A-Z]{2}$/.test(o.symbol) ? '• ' : '') + o.symbol + '\u200F ' + o.event.replace(/\([A-Za-z][^)]*\)/g, '\u2066$&\u2069');
 
 
 

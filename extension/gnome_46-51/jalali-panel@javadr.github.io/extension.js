@@ -215,7 +215,10 @@ const Indicator = GObject.registerClass(
       const ctxItem = (name, label, onActivate) => {
         const item = new PopupMenu.PopupImageMenuItem(label, lucide(name, '#eeeeee'));
         item.connect('activate', onActivate);
-        (item.actor ?? item).text_direction = Clutter.TextDirection.RTL; // Persian items: icon on the right, text right-aligned
+        // Persian items: icon on the right, text right-aligned beside it
+        const box = item.actor ?? item;
+        box.remove_child(item._icon); box.add_child(item._icon);
+        item.label.set({ x_expand: true, x_align: Clutter.ActorAlign.END });
         this._ctxMenu.addMenuItem(item);
       };
       ctxItem('copy', 'کپی تاریخ امروز', () => St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, this._dateText ?? ''));

@@ -16,7 +16,7 @@ import * as sound from './sound.js';
 import * as tahvil from './tahvil.js';
 
 // جهتِ متن: نماد (US/DE/CA) و عبارت‌های لاتین داخل پرانتز در متن راست‌به‌چپ جابه‌جا نشوند
-const evText = (o) => '\u200F' + (/^[A-Z]{2}$/.test(o.symbol) ? '● ' : '') + o.symbol + '\u200F ' + o.event.replace(/\([A-Za-z][^)]*\)/g, '\u2066$&\u2069');
+const evText = (o) => '\u200F' + (/^[A-Z]{2}$/.test(o.symbol) ? '• ' : '') + o.symbol + '\u200F ' + o.event.replace(/\([A-Za-z][^)]*\)/g, '\u2066$&\u2069');
 const player = sound.player;
 
 export class Calendar {
