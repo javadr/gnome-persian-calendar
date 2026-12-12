@@ -16,7 +16,7 @@ install:
 	glib-compile-schemas $$src/schemas/ && \
 	rm -rf "$(EXTS)/$(UUID)" && \
 	mkdir -p "$(EXTS)/$(UUID)" && cp -r $$src/. "$(EXTS)/$(UUID)" && \
-	if fc-list | grep -qi vazirmatn; then echo "Vazirmatn already installed, skipping font."; else mkdir -p "$(FONTS)" && cp fonts/Vazirmatn.ttf "$(FONTS)"; fi; \
+	if fc-list | grep -qi vazirmatn; then echo "Vazirmatn already installed, skipping font."; else mkdir -p "$(FONTS)" && cp assets/fonts/Vazirmatn.ttf "$(FONTS)"; fi; \
 	gnome-extensions disable $(UUID) >/dev/null 2>&1; \
 	if gnome-extensions enable $(UUID) >/dev/null 2>&1; then echo "Extension is enabled."; \
 	else echo "Installed. Restart gnome-shell, then run 'make install' again (or: gnome-extensions enable $(UUID))"; \
