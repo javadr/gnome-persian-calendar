@@ -2,7 +2,7 @@
 
 Persian (Jalali/Shamsi) calendar, prayer times and Azan for the GNOME top bar (تقویم هجری‌شمسی، اوقات شرعی و اذان). Extension uuid: `persian-calendar-plus@javadr.github.io`.
 
-![Screenshot](Screenshot.gif)
+![Screenshot](assets/Screenshot.gif)
 
 ## Features
 
