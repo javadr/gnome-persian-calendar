@@ -2,6 +2,10 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import { L } from './i18n.js';
 
+Gio._promisify(Gio.File.prototype, 'enumerate_children_async');
+Gio._promisify(Gio.File.prototype, 'load_contents_async');
+Gio._promisify(Gio.FileEnumerator.prototype, 'next_files_async');
+
 // Raw icon SVGs, filled once by preloadIcons() so no synchronous file IO happens while rendering
 const iconSvgs = new Map();
 export const preloadIcons = async () => {
@@ -15,7 +19,7 @@ export const preloadIcons = async () => {
   }));
 };
 
-// Lucide icon (icons/<name>.svg) as a GIcon, stroke recolored since shell can't theme non-symbolic SVGs; needs preloadIcons() first
+// icons/<name>.svg as a GIcon with the stroke recolored (the shell cannot recolor non-symbolic SVGs)
 export const lucide = (name, color = '#eeeeee') => {
   const svg = iconSvgs.get(name)?.replace(/currentColor/g, color);
   return svg ? new Gio.BytesIcon({ bytes: new GLib.Bytes(new TextEncoder().encode(svg)) }) : null;
@@ -94,7 +98,7 @@ const replaceStr = (search, substitute, subject) => {
 }
 
 export function getPrayTimeSetting(tName, schema) {
-  // Schema: Times Setting value="ShowTime,TextNotify,PlaySound,CalcMethod,SoundId"
+  // stored as "ShowTime,TextNotify,PlaySound,CalcMethod,SoundId"
   const [
     ShowTime,
     TextNotify,

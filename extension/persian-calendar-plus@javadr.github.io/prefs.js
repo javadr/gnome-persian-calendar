@@ -28,6 +28,12 @@ export default class JalaliPanelPreferences extends ExtensionPreferences {
   }
 }
 
+// "/a/b/long-name.ogg" -> "long-nam..." for the file button label
+const shortName = (path) => {
+  const name = path.slice(path.lastIndexOf('/') + 1).replace(/\.[^.]*$/, '');
+  return name.length > 8 ? name.slice(0, 8) + '...' : name;
+};
+
 // Settings keys of each page, used by the reset buttons.
 const PAGE_KEYS = {
   bar: ['widget-format', 'widget-position', 'pray-time-color', 'holiday-color', 'not-holiday-color', 'custom-color', 'startup-notification', 'show-next-prayer', 'ramadan-mode', 'show-event-badge'],
@@ -270,8 +276,6 @@ class App {
 
       dialog.add_button(T('بازنشانی تنظیمات این بخش'), 1);
 
-
-
       let gridAzanAdvanceSettings = new Gtk.Grid({
         row_spacing: 4,
         column_spacing: 1,
@@ -293,7 +297,6 @@ class App {
         gridAzanAdvanceSettings.attach(new Gtk.Label({ use_markup: true, label: '<span foreground="#05c" weight="bold">' + title + '</span>' }), col, 0, 1, 1);
       });
 
-
       let row = 0;
       for (let tName in this.NewPrayTimes.persianMap) {
         row++;
@@ -308,7 +311,7 @@ class App {
         const SoundUri = this.schema.get_string('praytime-' + tName + '-sound-uri');
 
         // SoundUri
-        this.el['praytime-' + tName + '-sound-uri'] = new Gtk.Button({ label: T('  →  غیرفعال  '), sensitive: (SoundId === '_custom_'), margin_bottom: 0/**/ });
+        this.el['praytime-' + tName + '-sound-uri'] = new Gtk.Button({ label: T('  →  غیرفعال  '), sensitive: (SoundId === '_custom_'), margin_bottom: 0 });
 
         this.el['praytime-' + tName + '-sound-uri'].connect('clicked', () => {
           let fChNative = new Gtk.FileChooserNative({
@@ -320,7 +323,7 @@ class App {
           });
           {
             let audioFilter = new Gtk.FileFilter;
-            audioFilter.add_mime_type('audio/ogg');// 'audio/*' 'audio/mpeg'
+            audioFilter.add_mime_type('audio/ogg');
             fChNative.set_filter(audioFilter);
           }
           fChNative.connect('response', (native, response) => {
@@ -329,16 +332,13 @@ class App {
             }
             let fileURI = native.get_file().get_path();
             this.schema.set_string('praytime-' + tName + '-sound-uri', fileURI);
-            fileURI = fileURI.slice(0, fileURI.lastIndexOf('.'));
-            fileURI = fileURI.slice(fileURI.lastIndexOf('/') + 1);
-            if (fileURI.length > 8) fileURI = fileURI.slice(0, 8) + '...';
+            fileURI = shortName(fileURI);
             this.btnIconLabel(this.el['praytime-' + tName + '-sound-uri'], fileURI);
           });
           fChNative.show();
         });
 
         // SoundId
-        let fileName = '';
         this.el['praytime-' + tName + '-setting_SoundId'] = new Gtk.ComboBoxText({ margin_bottom: 2 });
         for (let i in sounds) {
           this.el['praytime-' + tName + '-setting_SoundId'].append(i, T(sounds[i][0]));
@@ -347,21 +347,15 @@ class App {
         this.el['praytime-' + tName + '-setting_SoundId'].connect('changed', () => {
           let newSoundId = this.el['praytime-' + tName + '-setting_SoundId'].get_active_id().toString();
           this.setPrayTimeSetting(tName, 'SoundId', newSoundId);
-          //this.el['praytime-' + tName + '-sound-uri'].set_sensitive(newSoundId === '_custom_');
 
           if (newSoundId === '_custom_') {
-            //selectedSoundUri = '';
             this.el['praytime-' + tName + '-sound-uri'].set_sensitive(true);
             if (SoundUri === '' || SoundUri === 'Music') {
               this.btnIconLabel(this.el['praytime-' + tName + '-sound-uri'], '');
             } else {
-              fileName = SoundUri.slice(0, SoundUri.lastIndexOf('.'));
-              fileName = fileName.slice(fileName.lastIndexOf('/') + 1);
-              if (fileName.length > 8) fileName = fileName.slice(0, 8) + '...';
-              this.btnIconLabel(this.el['praytime-' + tName + '-sound-uri'], fileName);
+              this.btnIconLabel(this.el['praytime-' + tName + '-sound-uri'], shortName(SoundUri));
             }
           } else {
-            //selectedSoundUri = soundsUri + sounds[newSoundId][1];
             this.el['praytime-' + tName + '-sound-uri'].set_sensitive(false);
             this.el['praytime-' + tName + '-sound-uri'].set_label(T('  →  غیرفعال  '));
           }
@@ -371,10 +365,7 @@ class App {
           if (SoundUri === '' || SoundUri === 'Music') {
             this.btnIconLabel(this.el['praytime-' + tName + '-sound-uri'], '');
           } else {
-            fileName = SoundUri.slice(0, SoundUri.lastIndexOf('.'));
-            fileName = fileName.slice(fileName.lastIndexOf('/') + 1);
-            if (fileName.length > 8) fileName = fileName.slice(0, 8) + '...';
-            this.btnIconLabel(this.el['praytime-' + tName + '-sound-uri'], fileName);
+            this.btnIconLabel(this.el['praytime-' + tName + '-sound-uri'], shortName(SoundUri));
           }
         } else {
           this.el['praytime-' + tName + '-sound-uri'].set_label(T('  →  غیرفعال  '));
@@ -411,7 +402,6 @@ class App {
           let active = (playSound !== 'never');
           let els = ['praytime-' + tName_ + '-setting_SoundId', 'praytime-' + tName_ + '-setting_CalcMethod'];
           els.forEach((el) => this.el[el].set_sensitive(active));
-          //
           let newSoundId = this.el['praytime-' + tName_ + '-setting_SoundId'].get_active_id().toString();
           this.el['praytime-' + tName_ + '-sound-uri'].set_sensitive(active && newSoundId === '_custom_');
         }
@@ -449,8 +439,6 @@ class App {
         // Label
         let label = new Gtk.Label({ use_markup: true, label: '<span foreground="#080" weight="bold">' + title + ': ' + '</span>' })
 
-
-
         gridAzanAdvanceSettings.attach(this.el['praytime-' + tName + '-sound-uri'], 6, row, 1, 1);
         gridAzanAdvanceSettings.attach(this.el['praytime-' + tName + '-setting_SoundId'], 5, row, 1, 1);
         gridAzanAdvanceSettings.attach(this.el['praytime-' + tName + '-setting_CalcMethod'], 4, row, 1, 1);
@@ -466,11 +454,7 @@ class App {
       dialog.connect('response', (dialog, id) => {
         if (id == 1) {
           this._resetPrayTimesAdvanceSettings();
-        } else {
-          //dialog.get_content_area().remove(gridAzanAdvanceSettings);
-          //dialog.destroy();
         }
-        return;
       });
 
       dialog.present();
@@ -489,7 +473,7 @@ class App {
         default_width: 50
       });
 
-      dialog.add_button(T('بازنشانی'), 1);//Reset Button
+      dialog.add_button(T('بازنشانی'), 1);
 
       this.el['praytime-state'] = new Gtk.ComboBoxText();
       this.el['praytime-city_ComboBox'] = new Gtk.ComboBoxText();
@@ -556,8 +540,6 @@ class App {
         stateAndCitySubmit.set_sensitive(true);
       });
 
-
-
       let box = new Gtk.Box({
         orientation: Gtk.Orientation.VERTICAL, spacing: 10, halign: Gtk.Align.CENTER, margin_top: 14, margin_bottom: 14, margin_start: 14, margin_end: 14
       });
@@ -582,26 +564,15 @@ class App {
       stateAndCitySubmit.connect('clicked', () => {
         chaneLocation(_cityData);
         this.schema.set_int('praytime-state', _stateId);
-        // this.el['praytime-timezone'].set_active(18);//index 18: Asia/Tehran
-        // this.schema.set_double('praytime-timezone', 3.5);//TZ 3.5: Asia/Tehran
         stateAndCitySubmit.label = _cityData[0] + T(" :: مختصات جغرافیایی = [عرض:") + _cityData[1] + T(" , طول:") + _cityData[2] + "]";
         stateAndCitySubmit.set_sensitive(false);
       });
 
       dialog.connect('response', (dialog, id) => {
         if (id == 1) {
-          changeStateAndCity(7);// 7: Tehran State
-          this.el['praytime-state'].set_active(7);// 7: Tehran State
-          // this.el['praytime-timezone'].set_active(18);//index 18: Asia/Tehran
-          // this.schema.set_double('praytime-timezone', 3.5);//TZ 3.5: Asia/Tehran
-        } else {
-          // remove the settings box so it doesn't get destroyed;
-          // this.el['praytime-state'].set_active(7);// 7: Tehran State
-          // this.schema.bind('praytime-state', this.el['praytime-state'], 'active-id', Gio.SettingsBindFlags.DEFAULT);
-          //dialog.get_content_area().remove(box);
-          //dialog.destroy();
+          changeStateAndCity(7); // 7: Tehran province
+          this.el['praytime-state'].set_active(7);
         }
-        return;
       });
 
       dialog.present();
@@ -609,7 +580,6 @@ class App {
 
     let playSounds = new Gtk.Button({ label: T('آزمایش صداها') });
     playSounds.connect('clicked', () => {
-
 
       let dialog = new Gtk.Dialog({
         title: T('آزمایش صداها'),
@@ -619,15 +589,12 @@ class App {
         default_width: 50
       });
 
-
       let selectedSound = '';
       let selectedSoundUri = '';
-      let selectedSoundFileName = '';
 
       let mStream;
 
       let btnFCh = new Gtk.Button({ label: T('  →  غیرفعال  '), sensitive: false });
-
 
       btnFCh.connect('clicked', () => {
 
@@ -640,7 +607,7 @@ class App {
         });
         {
           let audioFilter = new Gtk.FileFilter;
-          audioFilter.add_mime_type('audio/ogg');// 'audio/*' 'audio/mpeg'
+          audioFilter.add_mime_type('audio/ogg');
           this.el['play-sound-file-test'].set_filter(audioFilter);
         }
 
@@ -650,16 +617,11 @@ class App {
           }
           let fileURI = native.get_file().get_path();
           selectedSoundUri = fileURI;
-          fileURI = fileURI.slice(0, fileURI.lastIndexOf('.'));
-          fileURI = fileURI.slice(fileURI.lastIndexOf('/') + 1);
-          if (fileURI.length > 8) fileURI = fileURI.slice(0, 8) + '...';
+          fileURI = shortName(fileURI);
           this.btnIconLabel(btnFCh, fileURI);
-          selectedSoundFileName = fileURI;
         });
         this.el['play-sound-file-test'].show();
       });
-
-
 
       this.el['play-sound-test'] = new Gtk.ComboBoxText();
       for (let i in sounds) {
@@ -677,11 +639,7 @@ class App {
         selectedSound = this.el['play-sound-test'].get_active_id();
         if (selectedSound === '_custom_') {
           btnFCh.set_sensitive(true);
-          // if (selectedSoundUri === '') {
           this.btnIconLabel(btnFCh, '');
-          // } else {
-          //   this.btnIconLabel(btnFCh, selectedSoundFileName);
-          // }
         } else {
           selectedSoundUri = soundsUri + sounds[selectedSound][1];
           btnFCh.set_sensitive(false);
@@ -705,36 +663,6 @@ class App {
       boxH.append(this.el['play-sound-test']);
       boxH.append(btnFCh);
       box.append(boxH);
-
-
-
-      /*
-      // this option removed!
-      let valume = this.schema.get_double('praytime-play-valume');
-      let testValume = new Gtk.Scale;
-      testValume.set_size_request(293, 14);
-      testValume.set_range(0.0, 1.0);
-      testValume.set_value(valume);
-      const DEFAULT_ICONS_SIZES = [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0];
-      for (let i in DEFAULT_ICONS_SIZES) {
-        testValume.add_mark(DEFAULT_ICONS_SIZES[i], Gtk.PositionType.TOP, '');
-      }
-      this._rtl = (Gtk.Widget.get_default_direction() == Gtk.TextDirection.RTL);
-      if (this._rtl) {
-        testValume.set_value_pos(Gtk.PositionType.LEFT);
-        testValume.set_flippable(false);
-        testValume.set_inverted(true);
-      }
-      testValume.connect('change-value', (scroll, value) => {
-        valume = value;
-      });
-      boxH = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL });
-      boxH.append(testValume);
-      boxH.append(new Gtk.Label({ label: T('شدّت صدا:') }));
-      box.append(boxH);
-      */
-
-
 
       let playPauseBtn = new Gtk.Button({ label: T('پخش'), margin_top: 14 });
       playPauseBtn.connect('clicked', () => {
@@ -776,10 +704,7 @@ class App {
             mStream.clear();
             mStream = null;
           }
-          //dialog.get_content_area().remove(box);
-          //dialog.destroy();
         }
-        return;
       });
 
       dialog.present();
@@ -871,7 +796,7 @@ class App {
     chooser.show();
   }
 
-  // Unknown keys and values of the wrong type are skipped, so files from other versions load safely
+  // Skip unknown keys and wrong types so backups from other versions still load
   _importSettings(window) {
     const chooser = new Gtk.FileChooserNative({
       title: T('بازیابی همه‌ی تنظیمات'), transient_for: window, modal: true,
@@ -1019,7 +944,7 @@ class App {
     return group;
   }
 
-  // The ⓘ button next to each event category: a table of all events in that category in one window
+  // ⓘ button of an event category: lists all its events
   _infoBtn(cat) {
     const btn = new Gtk.Button({ icon_name: 'help-about-symbolic', valign: Gtk.Align.CENTER, css_classes: ['flat'], tooltip_text: T('نمایش همه‌ی مناسبت‌ها') });
     btn.connect('clicked', () => this._showEventsTable(cat));
@@ -1152,7 +1077,6 @@ class App {
       // the advanced dialog was never opened: nothing on screen to refresh
       if (this.el['praytime-imsak-setting_ShowTime'] === undefined) continue;
       const settings = getPrayTimeSetting(tName, this.schema);
-      // this.schema: Times Setting value="ShowTime,TextNotify,PlaySound,CalcMethod,SoundId"
       ['ShowTime', 'TextNotify', 'PlaySound', 'CalcMethod', 'SoundId'].forEach((indexId) => {
         this.el['praytime-' + tName + '-setting_' + indexId].set_active_id(settings[indexId]);
       });
@@ -1162,10 +1086,7 @@ class App {
         if (SoundUri === '' || SoundUri === 'Music') {
           this.btnIconLabel(btn, '');
         } else {
-          let fileName = SoundUri.slice(0, SoundUri.lastIndexOf('.'));
-          fileName = fileName.slice(fileName.lastIndexOf('/') + 1);
-          if (fileName.length > 8) fileName = fileName.slice(0, 8) + '...';
-          this.btnIconLabel(btn, fileName);
+          this.btnIconLabel(btn, shortName(SoundUri));
         }
       } else {
         btn.set_label(T('  →  غیرفعال  '));
@@ -1174,7 +1095,7 @@ class App {
   }
 
   _resetConfig(sections = Object.keys(PAGE_KEYS)) {
-    // Rows follow the schema (bind / changed:: handlers), so resetting the keys is enough; entries are synced by hand.
+    // Widgets are bound to the schema; only the entries need a manual refresh
     sections.forEach((s) => PAGE_KEYS[s].forEach((key) => this.schema.reset(key)));
     if (sections.includes('pray')) {
       ['praytime-lat', 'praytime-lng'].forEach((k) => this.el[k].set_text(this.schema.get_double(k).toString()));
@@ -1184,7 +1105,6 @@ class App {
 
   setPrayTimeSetting(tName, indexId, value) {
     indexId = indexId.toString();
-    // this.schema: Times Setting value="ShowTime,TextNotify,PlaySound,CalcMethod,SoundId"
     const indexIds = {
       ShowTime: 0,
       TextNotify: 1,

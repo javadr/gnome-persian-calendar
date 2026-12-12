@@ -53,7 +53,7 @@ export class Calendar {
       layout_manager: new Clutter.GridLayout(),
       reactive: true
     });
-    // actorRight = month grid, actorLeft = date box + tabs. RTL: grid on the right; LTR (English): grid on the left, mirroring margins
+    // actorRight: month grid, actorLeft: date box + tabs. The grid is on the right in RTL.
     const ltr = !isRtl();
     this.actor.layout_manager.attach(this.actorLeft, ltr ? 1 : 0, 0, 1, 1);
     this.actor.layout_manager.attach(this.actorRight, ltr ? 0 : 1, 0, 1, 1);
@@ -66,8 +66,8 @@ export class Calendar {
     this._watchAccessibility();
 
     this._rtl = isRtl(); // follows the calendar language, not the system locale
-    // The grid and tab row are always laid out LTR (_ltrLayout) and columns are mirrored by hand,
-    // so the result does not depend on how Clutter picks the layout direction. _gridRtl is the _colPosition argument.
+    // The grid and tab row are laid out LTR and columns are mirrored by hand, so the result
+    // does not depend on Clutter's text direction. _gridRtl is passed to _colPosition.
     this._gridRtl = !this._rtl;
     this._textAlign = this._rtl ? 'right' : 'left';
     this._buildHeader();
@@ -214,7 +214,7 @@ export class Calendar {
     }
   }
 
-  // ←/→ day, ↑/↓ week, PageUp/PageDown month, Home today (we do not interfere if a text input has focus)
+  // Arrows: day/week, PageUp/PageDown: month, Home: today (ignored while typing)
   _onKeyPress = (actor, event) => {
     if (event.get_source() instanceof Clutter.Text) return Clutter.EVENT_PROPAGATE;
     // The on-screen direction comes from the same grid layout logic (_colPosition / _rotate)
@@ -292,12 +292,12 @@ export class Calendar {
     this._update();
   }
 
-  // Nowruz countdown line (days left plus the equinox time): next Nowruz and its equinox time; computed once a day
+  // Days to Nowruz plus the equinox time, cached per day
   _nowruzText = (nowObj) => {
     if (this._nowruzCache?.jd === nowObj.julianDay) return this._nowruzCache.text;
     const n = daysUntil(parsePersonal('1/1 x'), nowObj, 400);
     let text = '';
-    // Only in Esfand (or on Nowruz itself); other months stay quiet, see the pin/personal-event countdowns instead
+    // Only in Esfand and on Nowruz itself
     if (n !== null && (nowObj.persianMonth === 12 || n === 0)) {
       const year = nowObj.persianYear + (n === 0 ? 0 : 1);
       const data = tahvil.tahvilData(year).data;
@@ -309,7 +309,7 @@ export class Calendar {
     return text;
   }
 
-  // "N days until <holiday>" line: first official holiday from today up to 13 months ahead; computed and cached once a day
+  // "N days until <holiday>": first official holiday in the next 13 months, cached per day
   _nextHolidayText = (nowObj) => {
     if (this._holidayCache?.jd === nowObj.julianDay) return this._holidayCache.text;
     let text = '';
@@ -325,7 +325,7 @@ export class Calendar {
     return text;
   }
 
-  // "N days until <personal event>" lines: 📌-marked personal events, nearest first (max 3); computed once a day (and when the list changes)
+  // Countdowns for pinned (📌) personal events, nearest 3, cached per day
   _pinnedLines = (nowObj) => {
     const list = this.schema.get_strv('personal-events');
     const sig = nowObj.julianDay + '|' + list.join('\n');
@@ -338,8 +338,7 @@ export class Calendar {
     return lines;
   }
 
-  // Event search from the start of the selected Jalali year to the end of the next one; clicking a result jumps to that day
-  // shortcut: only these two years are searched (each year builds the event list about 365 times)
+  // Searches the selected Jalali year and the next one (each day builds its event list, so keep it short)
   _searchEvents = (query) => {
     const norm = (s) => s.replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/\s+/g, ' ').trim();
     const q = norm(query).toLowerCase();
@@ -388,10 +387,10 @@ export class Calendar {
     // Search as you type, debounced because each search builds ~730 days of events
     let timer = 0;
     entry.clutter_text.connect('text-changed', () => {
-      if (timer) GLib.source_remove(timer);
+      if (timer) GLib.Source.remove(timer);
       timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 300, () => { timer = 0; run(); return GLib.SOURCE_REMOVE; });
     });
-    entry.connect('destroy', () => { if (timer) GLib.source_remove(timer); });
+    entry.connect('destroy', () => { if (timer) GLib.Source.remove(timer); });
     box.add_child(entry);
     box.add_child(results);
     this.actorRight.layout_manager.attach(box, 0, 2, 7, 5);
@@ -664,11 +663,11 @@ export class Calendar {
       }
     }
 
-    // ── January
+    // Time until the next holiday, in the empty space under the grid
     const nextHoliday = this._nextHolidayText(nowObj);
     if (nextHoliday) {
       const [hl, ht, hw, hh] = this._extraLine(row, 0);
-      // Width equal to the calendar width, right-aligned text; truncated if too long so the calendar does not widen
+      // Ellipsize long text so the calendar does not get wider
       const holidayLabel = new St.Label({
         text: '🗓 ' + nextHoliday,
         x_expand: true,
@@ -806,9 +805,6 @@ export class Calendar {
     }
     let evTopPosition = 0;
 
-
-
-    /* 'Tehran','Jafari','MWL','ISNA','Egypt','Makkah','Karachi' */
     const azanMethods = [
       this.schema.get_string('praytime-calc-method-ehtiyat'),
       this.schema.get_string('praytime-calc-method-main')
@@ -829,7 +825,6 @@ export class Calendar {
     let date = new Date();
     let nowToMinutes = Str.timeStrToMinutes(date.getHours() + ':' + date.getMinutes());
 
-    //
     let isAfterSunset = false;
     for (let tName in _prayTimes[azanMethods[0]]) {
       if (tName !== 'sunset' || date.getHours() == 0) continue
@@ -841,7 +836,6 @@ export class Calendar {
       }
       if (nowToMinutes >= Math.min(...oghat.minutes)) isAfterSunset = true;
     }
-    //
 
     let afterSelectedDateShadiState = afterSelectedDateEvents[0].map((v) => v.shadi);
     let eventsTabColorClass = '';
@@ -854,7 +848,6 @@ export class Calendar {
         eventsTabColorClass = ' shcalendar-txt-bold shcalendar-txt-blue' + this.cssThemeID;
       }
     }
-    //
 
     let _eventsBox3 = new St.BoxLayout({
       style: 'margin-bottom: 5px;'
@@ -1014,14 +1007,14 @@ export class Calendar {
         pinBtn.child.gicon = pinIcon();
       });
       yearlyBtn.connect('clicked', () => {
-        // Repeat type cycle: every year → this day only → every month → every week → every 14 days → every 30 days
+        // Repeat button cycles: yearly → once → monthly → weekly → every 14 days → every 30 days
         this._pevRepeat = REPEATS[(REPEATS.indexOf(this._pevRepeat) + 1) % REPEATS.length];
         yearlyBtn.label = Str.numbersFormat(repeatLabel(this._pevRepeat));
       });
       addEntry.clutter_text.connect('activate', () => {
         let title = addEntry.text.replace(/\s+/g, ' ').trim();
         if (!title) return;
-        // Time and reminder lead at the start of the input (e.g. "14:30 @1h title"); Persian digits are accepted too
+        // Accepts "14:30 @1h title"; Persian digits too
         title = setPin(normalizeInput(title), this._pevPin);
         const [y, m, d] = this._selectedDateObj.persian;
         const list = this.schema.get_strv('personal-events');
@@ -1078,7 +1071,7 @@ export class Calendar {
           return b;
         };
         const playAzan = this.schema.get_boolean('praytime-play-and-notify');
-        // "Mute today": only today's Azan sound is silenced (the text notification stays); it resets automatically tomorrow
+        // Mutes only today's Azan sound; notifications still show
         const mutedToday = this.schema.get_int('praytime-mute-jd') === nowObj.julianDay;
         const toggles = new St.BoxLayout({ x_align: Clutter.ActorAlign.CENTER, style: 'spacing: 6px;' });
         toggles.add_child(toggle(T('بی‌صدا امروز'), mutedToday, '#b50', () => { this.schema.set_int('praytime-mute-jd', mutedToday ? 0 : nowObj.julianDay); this._update(); }));
@@ -1090,7 +1083,7 @@ export class Calendar {
         headRow.add_child(new St.Label({ text: Str.numbersFormat(T('قبله: ') + qiblaText(this.schema.get_double('praytime-lat'), this.schema.get_double('praytime-lng'))), style: 'font-size: 11px; color: ' + mute }));
       }
 
-      // Sun timeline instead of the table: main time = the main method; the "precaution" time (minimum for imsak/sunrise/sunset/midnight, maximum for the rest) beside it
+      // Sun timeline. Precaution time: earliest for imsak/sunrise/sunset/midnight, latest for the rest
       const mainT = (tName) => _prayTimes[azanMethods[1]][tName];
       const ehtiyatT = (tName) => {
         const mins = azanMethods.map((m) => Str.timeStrToMinutes(_prayTimes[m][tName]));
@@ -1113,18 +1106,10 @@ export class Calendar {
       }), 0); // above the controls
       _prayBox_v.insert_child_at_index(headRow, 0);
 
-      // this.setBottomBarText(bottomBarText);
-
       _scrollBox.add_child(_prayBox_v);
 
       {
-        // const persianDate = nowObj.persian;
-        // const iranTZO = (
-        //   persianDate[1] > 6 ||
-        //   (persianDate[1] === 6 && persianDate[2] === 31) ||
-        //   (persianDate[1] === 1 && persianDate[2] === 1)
-        // ) ? -210 : -270;
-        const iranTZO = -210; // from Year: 1402
+        const iranTZO = -210; // Iran dropped DST in 1402
         if ((new Date().getTimezoneOffset()) !== iranTZO) {
           _prayBox_v.add_child(new St.Label({
             text: T('منطقه‌زمانی سیستم، ایران نیست!'),
@@ -1448,28 +1433,16 @@ export class Calendar {
 
     }
 
-    /*
-        if (player !== null && player.isPlaying()) {
-          let btn = new St.Button({ label: T('توقف پخش صدا'), style_class: 'shcalendar-praytimes-azan shcalendar-praytimes-azan' + this.cssThemeID });
-          btn.connect('clicked', () => {
-            player.pause();
-            this._update();
-          });
-          this.actorLeft.layout_manager.attach(btn, 0, ++evTopPosition, 1, 1);
-        }
-    */
 
     if (this.schema.get_boolean('bottom-bar-text') && this._selectedTab !== 'prayTimes') {
       let bottomBarText = '';
 
       for (let tName in _prayTimes[azanMethods[0]]) {
-        // Schema Times Setting value="ShowTime,TextNotify,PlaySound,CalcMethod,SoundId"
         const settings = getPrayTimeSetting(tName, this.schema);
         if (
           settings.ShowTime === 'never' ||
           (settings.ShowTime === 'ramazan' && this._selectedDateObj.islamicMonth !== 9)
         ) continue;
-        // settings.SoundUri = this.schema.get_string('praytime-' + tName + '-sound-uri');
 
         let oghat = { method: [], timeStr: [], minutes: [] };
         for (let i in azanMethods) {
@@ -1506,7 +1479,7 @@ export class Calendar {
 
 
 
-  // Lines below the grid (next holiday, 📌 items): in the vertical grid layout a "row" becomes a column and rows 3..9 are used, so we start from row 10
+  // Lines below the grid start at row 10 (rows 3..9 are columns in the vertical layout)
   // English (LTR): the week-number column sits on the left, so day columns shift right by one
   _weekOff = () => (!this._rtl && !this.schema.get_boolean('rotaton-to-vertical')) ? 1 : 0;
 

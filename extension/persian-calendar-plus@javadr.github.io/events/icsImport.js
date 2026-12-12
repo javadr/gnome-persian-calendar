@@ -1,6 +1,6 @@
-// Import an .ics file (Google, Apple, …) as personal events; output: an array of personal-events entries
-// shortcut: only the start of each event is read (end, COUNT/UNTIL and exceptions are ignored);
-// A Gregorian "every year/every month" repeat is mapped to a Jalali repeat of the same day (at most 1 day drift per year).
+// Converts an .ics file into personal-events entries.
+// Only DTSTART is used (no end, COUNT/UNTIL or exceptions). Yearly/monthly Gregorian
+// repeats become Jalali repeats on the same day, which can drift by a day.
 import * as Tarikh from '../Tarikh.js';
 
 const unescape = (t) => t.replace(/\\([nN,;\\])/g, (_, c) => (c === 'n' || c === 'N') ? ' ' : c).replace(/\s+/g, ' ').trim();
@@ -52,7 +52,7 @@ function toPersonal(ev) {
   else if (rule.FREQ === 'MONTHLY' && n === 1) date = '*/' + d;
   else if (rule.FREQ === 'WEEKLY' && n === 1) date = 'w' + day.dayOfWeek;
   else if (rule.FREQ === 'WEEKLY' || rule.FREQ === 'DAILY') date = '+' + (n * (rule.FREQ === 'WEEKLY' ? 7 : 1)) + '@' + date;
-  // A title that starts with a time like "14:30 ", "@5 " or "# " must not be read as event syntax: we put a ZWNJ in front of it
+  // Titles starting with "14:30 ", "@5 " or "# " would be parsed as syntax; prefix a ZWNJ
   if (/^(?:\d{1,2}:\d{2}|@\d+[mhd]?|#) /.test(title)) title = '\u200c' + title;
   const time = hh === null ? '' : hh + ':' + String(mm).padStart(2, '0') + ' ';
   return date + ' ' + time + title;

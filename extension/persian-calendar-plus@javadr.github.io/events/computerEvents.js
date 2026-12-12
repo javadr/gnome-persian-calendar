@@ -1,11 +1,10 @@
 import { buildEvents, TUE, THU, FRI, SAT } from './westernCalendar.js';
 
-// Computing history and computer science events: from calculating machines to artificial intelligence. All Gregorian and none is a day off.
-// Format: "title (Latin name) — year; description" (the day is the date the event is shown on, so only the year is written); for people: who they were and what they did. Only events whose exact day is documented are included.
-// The ACM Turing Award is the most prestigious award in computer science.
+// Computing history events (Gregorian dates, never holidays).
+// Format: "title (Latin name) — year; description". Only events with a documented exact day.
 const fixedEvent = (month, day, text) => ['fix', month, day, text, false];
 const RULES = [
-  // ── June
+  // ── January
   fixedEvent(1, 1, 'مبدأ زمان یونیکس (Unix epoch) — ۱۹۷۰ ساعت ۰۰:۰۰ UTC؛ لحظه‌ی صفر در شمارش زمان سامانه‌های یونیکس‌مانند: هر تاریخ در لینوکس، اندروید و macOS در اصل «تعداد ثانیه‌های گذشته از این لحظه» است'),
   fixedEvent(1, 1, 'روز پرچم TCP/IP (Flag Day) — ۱۹۸۳؛ شبکه‌ی ARPANET به‌طور رسمی از پروتکل قدیمی NCP به مجموعه‌ی TCP/IP کوچ کرد. همین پروتکل‌ها امروز زبان مشترک کل اینترنت‌اند، برای همین این روز را «زادروز اینترنت مدرن» می‌دانند'),
   fixedEvent(1, 1, 'اشکال سال ۲۰۰۰ (Y2K) — ۲۰۰۰؛ بسیاری از نرم‌افزارهای قدیمی سال را با دو رقم ذخیره می‌کردند و بیم می‌رفت «۰۰» را ۱۹۰۰ بخوانند. میلیاردها دلار صرف بازنویسی کدها شد و در عمل فقط خرابی‌های کوچک رخ داد'),
@@ -171,7 +170,7 @@ const RULES = [
   fixedEvent(5, 25, 'اجرایی شدن GDPR — ۲۰۱۸؛ مقررات عمومی حفاظت از داده‌ی اتحادیه‌ی اروپا که حقوق کاربران درباره‌ی داده‌ی شخصی را تعیین و جریمه‌های سنگین پیش‌بینی کرد'),
   fixedEvent(5, 26, 'یادداشت «موج جزر و مدی اینترنت» — ۱۹۹۵؛ بیل گیتس به کارکنان نوشت اینترنت مهم‌ترین تحول است و مایکروسافت باید آن را در مرکز راهبردش بگذارد'),
   fixedEvent(5, 28, 'مقاله‌ی GPT-3 — ۲۰۲۰؛ OpenAI مدلی ۱۷۵ میلیارد پارامتری معرفی کرد که با چند مثال، کارهای تازه را بدون آموزش اضافی انجام می‌داد؛ جهش مدل‌های زبانی بزرگ'),
-  // ── July
+  // ── June
   fixedEvent(6, 1, 'آغاز ناپستر (Napster) — ۱۹۹۹؛ شان فنینگ سرویس همتا به همتای اشتراک موسیقی را ساخت که میلیون‌ها کاربر یافت و صنعت موسیقی را با بحران روبه‌رو کرد'),
   fixedEvent(6, 2, 'معرفی سوئیفت (Swift) — ۲۰۱۴؛ اپل در کنفرانس WWDC زبانی ایمن و سریع برای iOS و macOS معرفی کرد، جایگزین Objective-C'),
   fixedEvent(6, 3, 'درگذشت رابرت نویس (Robert Noyce) — ۱۹۹۰؛ فیزیکدان آمریکایی. هم‌مخترع مدار مجتمع و هم‌بنیان‌گذار فیرچایلد و اینتل؛ او را «شهردار دره‌ی سیلیکون» می‌نامیدند'),
@@ -215,7 +214,7 @@ const RULES = [
   fixedEvent(6, 29, 'عرضه‌ی آیفون — ۲۰۰۷؛ نخستین نسل آیفون در آمریکا به فروش رسید؛ صف‌های طولانی مقابل فروشگاه‌ها تشکیل شد'),
   fixedEvent(6, 29, 'پیش‌نمایش گیت‌هاب کوپایلت (GitHub Copilot) — ۲۰۲۱؛ دستیار برنامه‌نویسی مبتنی بر هوش مصنوعی که کد را در ویرایشگر پیشنهاد می‌دهد'),
   fixedEvent(6, 29, 'انتشار GPLv3 — ۲۰۰۷؛ نسخه‌ی سوم مجوز عمومی همگانی گنو که برای مقابله با قفل‌گذاری سخت‌افزاری و حق ثبت نرم‌افزار بازنویسی شد'),
-  // Time until the next holiday: below the day grid (the empty space under the calendar)
+  // ── July
   fixedEvent(7, 1, 'زادروز گوتفرید لایب‌نیتس (Gottfried Leibniz) — ۱۶۴۶؛ فیلسوف و ریاضی‌دان آلمانی. نظام دودویی (پایه‌ی رایانه‌ها) را شرح داد، «چرخ پله‌ای» را برای چهار عمل اصلی ساخت و حساب دیفرانسیل را هم‌زمان با نیوتن ابداع کرد'),
   fixedEvent(7, 2, 'درگذشت داگلاس انگلبارت (Douglas Engelbart) — ۲۰۱۳؛ مخترع موشواره و پیشگام رابط‌های کاربری که «هدف رایانه تقویت هوش انسان» را مطرح کرد'),
   fixedEvent(7, 4, 'زادروز برندن آیک (Brendan Eich) — ۱۹۶۱؛ برنامه‌نویس آمریکایی. جاوااسکریپت را در ده روز برای نت‌اسکیپ نوشت (۱۹۹۵)، موزیلا را هم‌بنیان گذاشت و بعدها مرورگر Brave را ساخت'),

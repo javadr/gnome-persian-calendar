@@ -3,8 +3,6 @@
   "name": "Persian Calendar Plus",
   "original-authors": "jdf.scr.ir",
   "shell-version": [
-    "46",
-    "47",
     "48",
     "49",
     "50",
@@ -13,6 +11,6 @@
   "url": "https://github.com/javadr/gnome-persian-calendar",
   "uuid": "persian-calendar-plus@javadr.github.io",
   "settings-schema": "org.gnome.shell.extensions.persian-calendar-plus",
-  "version": 119,
-  "version-name": "1.2.7"
+  "version": 120,
+  "version-name": "1.2.8"
 }

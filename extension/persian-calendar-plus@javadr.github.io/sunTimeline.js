@@ -83,9 +83,12 @@ export function buildSunTimeline({ items, anchors: a, now, light, rtl = true, ch
   stage.add_child(area);
   const fx = (t) => PAD + (W - 2 * PAD) * (rtl ? 1 - t / 1440 : t / 1440);
   const place = (text, t, top, color, bold = false) => {
-    const l = new St.Label({ text, style: `font-size: 10px; color: ${color};${bold ? ' font-weight: bold;' : ''}` });
-    const [, w] = l.get_preferred_width(-1);
-    l.set_position(Math.min(W - w, Math.max(0, fx(t) - w / 2)), top);
+    // Labels can't be measured before they are on stage, so use a fixed-width box and align the text in it
+    const w = 60;
+    const x = Math.min(W - w, Math.max(0, fx(t) - w / 2));
+    const align = x === 0 ? 'left' : x === W - w ? 'right' : 'center';
+    const l = new St.Label({ text, width: w, style: `font-size: 10px; text-align: ${align}; color: ${color};${bold ? ' font-weight: bold;' : ''}` });
+    l.set_position(x, top);
     stage.add_child(l);
   };
   for (const h of [0, 6, 12, 18, 24]) place(Str.numbersFormat(String(h % 24)), h * 60, AXIS_Y + 1, mute);

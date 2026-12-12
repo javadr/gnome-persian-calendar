@@ -1,4 +1,4 @@
-// Qibla bearing: clockwise angle from north (degrees) from the (latitude, longitude) coordinates toward the Kaaba, along the great circle
+// Great-circle bearing to the Kaaba, in degrees clockwise from north
 const KAABA = [21.4225, 39.8262];
 import { L } from './i18n.js';
 

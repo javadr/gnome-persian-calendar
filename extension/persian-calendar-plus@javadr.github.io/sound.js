@@ -23,9 +23,6 @@ export const sounds = {
     'هشدار صوتی ساده ۱',
     'alert_01.ogg'
   ],
-  // "_custom_": [
-  //   '_custom_'
-  // ],
 };
 
 export const player = (path, title = T('اوقات شرعی')) => {

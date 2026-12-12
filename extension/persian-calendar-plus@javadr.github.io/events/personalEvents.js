@@ -62,7 +62,7 @@ export const normalizeInput = (text) => text.replace(/^(?:[۰-۹\d]{1,2}:[۰-۹\
 // Puts the "# " marker after the time and @reminder in the input text (pin=true) or removes it
 export const setPin = (text, pin) => text.replace(/^((?:\d{1,2}:\d{2} )?(?:@\d+[mhd]? )?)(?:# )?/, (_, head) => head + (pin ? '# ' : ''));
 
-// Days until the first occurrence from `from` (a TarikhObject) onward; null if none within `max` days. Does not modify `from`.
+// Days from `from` to the next occurrence, or null if beyond `max` days
 export function daysUntil(p, from, max = 400) {
   const day = new Tarikh.TarikhObject();
   for (let i = 0; i <= max; i++) {

@@ -103,7 +103,7 @@ make install
 
 ## Compatibility
 
-GNOME Shell 46 – 51 (`extension/persian-calendar-plus@javadr.github.io`).
+GNOME Shell 48 – 51 (`extension/persian-calendar-plus@javadr.github.io`).
 
 ## Development
 

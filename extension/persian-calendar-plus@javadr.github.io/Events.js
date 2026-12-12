@@ -65,7 +65,7 @@ Events.prototype = {
     this._events = [];
     this._isHoliday = this.schema.get_boolean('none-work-' + this.todayObj.dayOfWeek);
     this._eventsList.forEach(this._checkEvent, this);
-    // Same text and holiday flag from several country sources (shared rules in westernCalendar.js) → one line, symbols joined as "US·CA"
+    // Merge identical events from several countries into one line ("US·CA")
     const seen = new Map();
     this._events = this._events.filter((e) => {
       if (!/^[A-Z]{2}$/.test(e.symbol)) return true;

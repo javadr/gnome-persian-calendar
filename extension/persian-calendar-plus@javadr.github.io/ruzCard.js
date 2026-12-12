@@ -9,15 +9,14 @@ import { T, isRtl } from './i18n.js';
 import * as Tarikh from './Tarikh.js';
 import * as Events from './Events.js';
 
-// Palette per theme id (-thm0 dark, -thm1 light). Accent = tile turquoise, signal = saffron; text contrast >= 4.5:1 on the surface
+// Colors per theme (-thm0 dark, -thm1 light)
 const PALETTE = {
   '-thm0': { surface: '#242424', content: '#eeeeee', muted: '#a0a0a0', accent: '#3cc9bb', signal: '#ffb347', line: '#3a3a3a' },
   '-thm1': { surface: '#fafafa', content: '#2c2c2c', muted: '#666666', accent: '#0b7a75', signal: '#a85500', line: '#d8d8d8' },
 };
 
-// Day-first glance card (right-click menu): today's date in three calendars, the next prayer, one merged timeline of
-// prayers + timed personal events with a "now" line, the nearest countdown, and the footer actions.
-// Returns { item, refresh }: `item` goes into a PopupMenu, `refresh()` rebuilds it (call when the menu opens).
+// Right-click card: today in three calendars, next prayer, a timeline of prayers and timed events,
+// countdowns and the menu actions. refresh() rebuilds it; call it when the menu opens.
 export function createRuzCard({ schema, themeId, prayTimes, nextHolidayText, pinnedLines, actions }) {
   const c = PALETTE[themeId] ?? PALETTE['-thm0'];
   const rtl = isRtl();
@@ -32,10 +31,10 @@ export function createRuzCard({ schema, themeId, prayTimes, nextHolidayText, pin
   });
   item.add_child(root);
 
-  // Long event titles must not widen the card: one line, cut with …, full text in the tooltip
+  // One line, ellipsized; full text in the tooltip
   const clip = (w, full) => { w.clutter_text.set_ellipsize(Pango.EllipsizeMode.END); tip(w, full); return w; };
   const label = (text, style = '', extra = {}) => new St.Label({ text, style: `color: ${c.content}; ${ta} ${style}`, x_align: start, ...extra });
-  // Persian: children are added in reverse so the first one sits at the right edge (St.BoxLayout does not mirror by itself)
+  // St.BoxLayout does not mirror for RTL, so add children in reverse
   const put = (box, ...kids) => { (rtl ? kids.reverse() : kids).forEach((k) => k && box.add_child(k)); return box; };
   const ta = rtl ? 'text-align: right;' : '';
   const rule = () => new St.Widget({ style: `height: 1px; background-color: ${c.line};`, x_expand: true });
@@ -61,7 +60,7 @@ export function createRuzCard({ schema, themeId, prayTimes, nextHolidayText, pin
       const m = Str.timeStrToMinutes(times[k], false);
       if (Number.isFinite(m)) items.push({ m, time: times[k], text: PT.persianMap[k], prayer: true });
     }
-    // Events: "HH:MM title" personal events join the timeline, the rest are listed above it as all-day lines
+    // Timed personal events go on the timeline, the rest are listed as all-day lines
     const allDay = [];
     for (const ev of new Events.Events(today, schema).getEvents()[0]) {
       const t = /^(\d{1,2}):(\d{2}) (.*)$/.exec(ev.event);
