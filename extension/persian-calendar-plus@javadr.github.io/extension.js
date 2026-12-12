@@ -245,6 +245,31 @@ const Indicator = GObject.registerClass(
         return Clutter.EVENT_STOP;
       });
 
+      // Hover opens the card after a short delay; it closes once the pointer is over neither the panel button nor the card
+      const over = (a) => { const [px, py] = global.get_pointer(); const [x, y] = a.get_transformed_position(); const [w, h] = a.get_transformed_size(); return px >= x && px <= x + w && py >= y && py <= y + h; };
+      let hoverId = 0, watchId = 0;
+      const stop = (id) => { if (id) GLib.Source.remove(id); return 0; };
+      this.connect('enter-event', () => {
+        hoverId = stop(hoverId);
+        if (this.menu.isOpen || this._ctxMenu.isOpen) return Clutter.EVENT_PROPAGATE;
+        hoverId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 350, () => {
+          hoverId = 0;
+          if (this.menu.isOpen || !over(this)) return GLib.SOURCE_REMOVE;
+          this._ctxMenu.open();
+          watchId = stop(watchId);
+          watchId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 400, () => {
+            if (this._ctxMenu.isOpen && (over(this) || over(this._ctxMenu.actor))) return GLib.SOURCE_CONTINUE;
+            watchId = 0;
+            this._ctxMenu.close();
+            return GLib.SOURCE_REMOVE;
+          });
+          return GLib.SOURCE_REMOVE;
+        });
+        return Clutter.EVENT_PROPAGATE;
+      });
+      this.connect('leave-event', () => { hoverId = stop(hoverId); return Clutter.EVENT_PROPAGATE; });
+      this.connect('destroy', () => { hoverId = stop(hoverId); watchId = stop(watchId); });
+
       actionButtons.add_child(bottomBarLabel);
       // English (LTR): the text goes left, the icon buttons move to the right
       if (!isRtl()) actionButtons.set_child_at_index(bottomBarLabel, 0);

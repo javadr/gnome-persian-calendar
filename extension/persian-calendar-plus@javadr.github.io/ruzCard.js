@@ -88,6 +88,13 @@ export function createRuzCard({ schema, themeId, prayTimes, nextHolidayText, pin
     const sub = `font-size: 0.85em; color: ${c.muted};`;
     names.add_child(label(num(Str.dateStrFormat('%d %mm %Y', today.gregorianDay, today.gregorianMonth, today.gregorianYear, today.dayOfWeek, 'gregorian')), sub));
     names.add_child(label(num(Str.dateStrFormat('%d %MM %Y', today.islamicDay, today.islamicMonth, today.islamicYear, today.dayOfWeek, 'islamic')), sub));
+    // Week number (same Tuesday rule as the grid) and day of the year
+    const y = today.persianYear, m = today.persianMonth, d = today.persianDay;
+    const doy = (m < 7 ? (m - 1) * 31 : 186 + (m - 7) * 30) + d;
+    const yLen = (yr) => Tarikh.is_persian_leap(yr) ? 366 : 365;
+    let tue = doy + 3 - today.dayOfWeek; // this row's Tuesday
+    if (tue > yLen(y)) tue = 1; else if (tue < 1) tue += yLen(y - 1);
+    names.add_child(label(num(T('هفته ') + (Math.floor((tue - 1) / 7) + 1) + ' · ' + T('روز ') + doy + T(' از سال')), sub));
     put(head, dayNum, names);
     root.add_child(head);
 

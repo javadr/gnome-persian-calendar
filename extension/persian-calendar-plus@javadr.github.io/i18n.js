@@ -33,6 +33,7 @@ const EN = {
   'بی‌صدا امروز': 'Mute today', 'اذان‌گو': 'Azan', 'به اُفق ': 'for ', 'قبله: ': 'Qibla: ',
   'منطقه‌زمانی سیستم، ایران نیست!': 'The system timezone is not Iran!',
   'سال': 'Year', 'ماه': 'Month', 'روز': 'Day',
+  'هفته ': 'Week ', 'روز ': 'Day ', ' از سال': ' of year',
   'تاریـخ وارد‌شده، صحیح نیست!\nاین تاریخ در تقویم وجود ندارد.': 'The entered date is not valid!\nThis date does not exist in the calendar.',
   'فاصله با روز انتخاب‌شده: ': 'Distance from the selected day: ', ' روز': ' days', ' هفته': ' weeks', ' و ': ' and ',
   'رفتن تقویم به این تاریخ ↑': 'Go to this date ↑',
