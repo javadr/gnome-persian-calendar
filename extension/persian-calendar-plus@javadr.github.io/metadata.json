@@ -13,6 +13,6 @@
   "url": "https://github.com/javadr/gnome-persian-calendar",
   "uuid": "persian-calendar-plus@javadr.github.io",
   "settings-schema": "org.gnome.shell.extensions.persian-calendar-plus",
-  "version": 116,
-  "version-name": "1.2.4"
+  "version": 117,
+  "version-name": "1.2.5"
 }

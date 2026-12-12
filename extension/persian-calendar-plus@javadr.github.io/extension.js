@@ -43,6 +43,7 @@ const Indicator = GObject.registerClass(
       super._init(({ left: 1.0, center: 0.5, right: 0.0 }[this.schema.get_string('window-position')]), T('تقویم هجری شمسی')/*, false*/);
       this.NewPrayTimes = new PrayTimes();
       this._cssThemeID;
+      this._signals = [];
       this.interface_schema = new Gio.Settings({ schema: 'org.gnome.desktop.interface' });//Gnome Settings for check: dark theme
 
       let onChangeTheme = () => {
@@ -234,7 +235,7 @@ const Indicator = GObject.registerClass(
         ],
       });
       this._ctxMenu.addMenuItem(ruz.item);
-      this._ctxMenu.connect('open-state-changed', (_m, isOpen) => { if (isOpen) ruz.refresh(); });
+      this._signals.push([this._ctxMenu, this._ctxMenu.connect('open-state-changed', (_m, isOpen) => { if (isOpen) ruz.refresh(); })]);
       // PanelMenu.Button's own 'event' handler would toggle the calendar popup, so intercept the secondary button first
       // GNOME 49+ toggles the calendar from a Clutter.ClickGesture on any button; restrict it to the primary one
       if (this._clickGesture) this._clickGesture.required_button = Clutter.BUTTON_PRIMARY;
@@ -279,7 +280,7 @@ const Indicator = GObject.registerClass(
 
 
 
-      this.menu.connect('open-state-changed', (menu, isOpen) => {
+      this._signals.push([this.menu, this.menu.connect('open-state-changed', (menu, isOpen) => {
         if (isOpen) {
           that._calendar._selectedDateObj.setNow();
           that._calendar._picker = null;
@@ -290,7 +291,7 @@ const Indicator = GObject.registerClass(
             bottomBarLabel.set_text(T('نکته: روی عنوان ماه بزنید تا ماه/سال بپرید • 🔍 جست‌وجو'));
           }
         }
-      });
+      })]);
 
       // prayer Time Loop
       _timers.push(GLib.timeout_add_seconds(
@@ -690,6 +691,7 @@ export default class JalaliPanelExtension extends Extension {
 
     _indicator?.interface_schema.disconnect(_indicator.interface_schema_gnome_theme_change_signal);
 
+    _indicator?._signals.forEach(([obj, id]) => obj.disconnect(id));
     _indicator?.schema_all_change_signals.forEach(change_signal => {
       _indicator.schema.disconnect(change_signal);
     });
