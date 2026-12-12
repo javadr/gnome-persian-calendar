@@ -3,7 +3,7 @@ UUID  := persian-calendar-plus@javadr.github.io
 EXTS  := $(HOME)/.local/share/gnome-shell/extensions
 FONTS := $(HOME)/.local/share/fonts/persian-calendar-plus
 
-.PHONY: install uninstall pack test bump
+.PHONY: install uninstall pack lint test bump
 
 # Install for the running GNOME Shell, then (re)enable it.
 install:
@@ -39,6 +39,11 @@ pack:
 	for f in $$src/*; do case $$(basename $$f) in extension.js|prefs.js|metadata.json|stylesheet.css|schemas) ;; *) extra="$$extra --extra-source=$$(basename $$f)" ;; esac; done; \
 	gnome-extensions pack --force --out-dir=dist --schema=schemas/$$(basename $$src/schemas/*.gschema.xml) $$extra $$src </dev/null || exit 1; \
 	if unzip -l dist/*.zip | grep -q gschemas.compiled; then echo "WARNING: compiled schema in zip"; else echo "OK: no compiled schema"; fi
+
+# EGO static checks (shexli) on the upload zip. Python 3.13: tree-sitter segfaults on 3.14.
+# shexli 0.2.1 flags shell-version "51" as a future release; GNOME 51 is out, ignore EGO-M-004 for it.
+lint: pack
+	uvx --python 3.13 shexli "$(CURDIR)/$$(ls dist/*.zip)"
 
 test:
 	for t in tests/*.test.mjs; do node $$t || exit 1; done
