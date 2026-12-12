@@ -55,10 +55,10 @@ const Indicator = GObject.registerClass(
 
       onChangeTheme();
 
-      this.interface_schema_gnome_theme_change_signal = this.interface_schema.connect('changed', () => {
+      this._signals.push([this.interface_schema, this.interface_schema.connect('changed', () => {
         onChangeTheme();
         _arg.restartExtension();
-      });
+      })]);
 
 
 
@@ -689,8 +689,6 @@ export default class JalaliPanelExtension extends Extension {
   disable() {
     _prayTimeIs = '';
     // if (player !== null && player.isPlaying()) player.pause();
-
-    _indicator?.interface_schema.disconnect(_indicator.interface_schema_gnome_theme_change_signal);
 
     _indicator?._signals.forEach(([obj, id]) => obj.disconnect(id));
     _indicator?.schema_all_change_signals.forEach(change_signal => {
