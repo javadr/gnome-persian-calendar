@@ -10,7 +10,7 @@ import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import * as MessageTray from 'resource:///org/gnome/shell/ui/messageTray.js';
 
-import { Str, getPrayTimeSetting, lucide } from './otherFunctions.js';
+import { Str, getPrayTimeSetting, lucide, preloadIcons } from './otherFunctions.js';
 import { tip } from './tooltip.js';
 import { T, L, initLang, isRtl } from './i18n.js';
 import PrayTimes from './PrayTimes.js';
@@ -631,7 +631,8 @@ function isDarkGnomeTheme(interface_schema) {
 
 export default class JalaliPanelExtension extends Extension {
 
-  enable() {
+  async enable() {
+    await preloadIcons();
     _timers = [];
     _prayTimeIs = '';
     // if (player !== null && player.isPlaying()) player.pause();

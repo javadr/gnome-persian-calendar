@@ -2,11 +2,23 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import { L } from './i18n.js';
 
-// Lucide icon (icons/<name>.svg) as a GIcon, stroke recolored since shell can't theme non-symbolic SVGs
+// Raw icon SVGs, filled once by preloadIcons() so no synchronous file IO happens while rendering
+const iconSvgs = new Map();
+export const preloadIcons = async () => {
+  if (iconSvgs.size) return;
+  const dir = Gio.File.new_for_uri(import.meta.url).get_parent().get_child('icons');
+  const infos = await dir.enumerate_children_async('standard::name', Gio.FileQueryInfoFlags.NONE, GLib.PRIORITY_DEFAULT, null);
+  const files = await infos.next_files_async(1000, GLib.PRIORITY_DEFAULT, null);
+  await Promise.all(files.map(async info => {
+    const [bytes] = await dir.get_child(info.get_name()).load_contents_async(null);
+    iconSvgs.set(info.get_name().replace(/\.svg$/, ''), new TextDecoder().decode(bytes));
+  }));
+};
+
+// Lucide icon (icons/<name>.svg) as a GIcon, stroke recolored since shell can't theme non-symbolic SVGs; needs preloadIcons() first
 export const lucide = (name, color = '#eeeeee') => {
-  const path = GLib.build_filenamev([Gio.File.new_for_uri(import.meta.url).get_parent().get_path(), 'icons', name + '.svg']);
-  const svg = new TextDecoder().decode(GLib.file_get_contents(path)[1]).replace(/currentColor/g, color);
-  return new Gio.BytesIcon({ bytes: new GLib.Bytes(new TextEncoder().encode(svg)) });
+  const svg = iconSvgs.get(name)?.replace(/currentColor/g, color);
+  return svg ? new Gio.BytesIcon({ bytes: new GLib.Bytes(new TextEncoder().encode(svg)) }) : null;
 };
 
 export const Str = {

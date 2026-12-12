@@ -5,7 +5,7 @@ import GLib from 'gi://GLib';
 import Gdk from 'gi://Gdk';
 import { ExtensionPreferences } from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
-import { Str, getPrayTimeSetting, lucide } from './otherFunctions.js';
+import { Str, getPrayTimeSetting, lucide, preloadIcons } from './otherFunctions.js';
 import PrayTimes from './PrayTimes.js';
 import * as Tarikh from './Tarikh.js';
 import * as Events from './Events.js';
@@ -16,7 +16,8 @@ import * as sound from './sound.js';
 import { T, L, initLang, isRtl } from './i18n.js';
 
 export default class JalaliPanelPreferences extends ExtensionPreferences {
-  fillPreferencesWindow(window) {
+  async fillPreferencesWindow(window) {
+    await preloadIcons();
     // Direction follows the settings language, whatever the system locale is.
     const settings = this.getSettings();
     initLang(settings, true);
