@@ -2,6 +2,7 @@ import Adw from 'gi://Adw';
 import Gtk from 'gi://Gtk';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import Soup from 'gi://Soup?version=3.0';
 import Gdk from 'gi://Gdk';
 import { ExtensionPreferences } from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
@@ -14,6 +15,8 @@ import { parseIcs } from './events/icsImport.js';
 import * as Cities from './cities.js';
 import * as sound from './sound.js';
 import { T, L, initLang, isRtl } from './i18n.js';
+
+Gio._promisify(Soup.Session.prototype, 'send_and_read_async', 'send_and_read_finish');
 
 export default class JalaliPanelPreferences extends ExtensionPreferences {
   async fillPreferencesWindow(window) {
@@ -710,6 +713,25 @@ class App {
       dialog.present();
     });
 
+    // Opt-in: only on click, one HTTPS request to ipwho.is (sends the machine's public IP).
+    const ipBtn = new Gtk.Button({ label: T('تشخیص') });
+    ipBtn.connect('clicked', async () => {
+      ipBtn.sensitive = false;
+      try {
+        const session = new Soup.Session({ timeout: 10 });
+        const msg = Soup.Message.new('GET', 'https://ipwho.is/?fields=success,city,latitude,longitude');
+        const bytes = await session.send_and_read_async(msg, GLib.PRIORITY_DEFAULT, null);
+        const d = JSON.parse(new TextDecoder().decode(bytes.get_data()));
+        if (!d.success || !isFinite(d.latitude) || !isFinite(d.longitude)) throw new Error('bad response');
+        chaneLocation([d.city || '_سفارشی_', d.latitude, d.longitude]);
+        window.add_toast(new Adw.Toast({ title: T('مکان تنظیم شد؛ با اذان محلی مطابقت دهید') }));
+      } catch (e) {
+        console.error('persian-calendar-plus: IP location failed', e);
+        window.add_toast(new Adw.Toast({ title: T('تشخیص مکان ناموفق بود') }));
+      }
+      ipBtn.sensitive = true;
+    });
+    this._buttonRow(locGroup, T('تشخیص خودکار با نشانی IP'), T('فقط با کلیک شما، یک درخواست به ipwho.is ارسال می‌شود. دقت در حد شهر است'), ipBtn);
     this._buttonRow(locGroup, T('انتخاب شهر از فهرست'), T('استان و شهر را از فهرست انتخاب کنید'), selectCity);
     this._buttonRow(methodGroup, T('تنظیمات پیشرفته'), T('نمایش، اعلان، پخش و صدای اذان برای هر وقت'), prayTimeSetting);
     this._buttonRow(azanGroup, T('آزمایش صداها'), T('فقط برای شنیدن است و در تنظیمات ذخیره نمی‌شود'), playSounds);
