@@ -231,8 +231,12 @@ class App {
       this.schema.set_string('praytime-city', this.el['praytime-city'].text);
     });
     locGroup.add(this.el['praytime-city']);
-    [['praytime-lat', T('عرض جغرافیایی'), 90], ['praytime-lng', T('طول جغرافیایی'), 180]].forEach(([key, title, limit]) => {
-      const row = new Adw.EntryRow({ title, text: this.schema.get_double(key).toString(), input_purpose: Gtk.InputPurpose.NUMBER });
+    // Latitude and longitude share one row instead of two full-width rows.
+    const coordRow = new Adw.ActionRow({ title: T('مختصات'), subtitle: T('عرض و طول جغرافیایی') });
+    [['praytime-lat', T('عرض جغرافیایی'), 90, 'arrow-left-right'], ['praytime-lng', T('طول جغرافیایی'), 180, 'arrow-up-down']].forEach(([key, title, limit, icon]) => {
+      const row = new Gtk.Entry({ text: this.schema.get_double(key).toString(), tooltip_text: title, width_chars: 12, max_width_chars: 14,
+        valign: Gtk.Align.CENTER, input_purpose: Gtk.InputPurpose.NUMBER, xalign: 0.5 });
+      row.set_icon_from_gicon(Gtk.EntryIconPosition.PRIMARY, lucide(icon, '#888888'));
       row.connect('changed', () => {
         const v = parseFloat(row.text);
         const ok = !isNaN(v) && Math.abs(v) <= limit;
@@ -243,8 +247,9 @@ class App {
         this.schema.set_string('praytime-city', '_سفارشی_');
       });
       this.el[key] = row;
-      locGroup.add(row);
+      coordRow.add_suffix(row);
     });
+    locGroup.add(coordRow);
     const chaneLocation = (cityData) => {
       this.el['praytime-lat'].set_text(cityData[1].toString());
       this.schema.set_double('praytime-lat', cityData[1]);
@@ -731,8 +736,18 @@ class App {
       }
       ipBtn.sensitive = true;
     });
-    this._buttonRow(locGroup, T('تشخیص خودکار با نشانی IP'), T('فقط با کلیک شما، یک درخواست به ipwho.is ارسال می‌شود. دقت در حد شهر است'), ipBtn);
-    this._buttonRow(locGroup, T('انتخاب شهر از فهرست'), T('استان و شهر را از فهرست انتخاب کنید'), selectCity);
+    const withIcon = (btn, icon, text) => {
+      const box = new Gtk.Box({ spacing: 6 });
+      box.append(new Gtk.Image({ gicon: lucide(icon, '#888888') }));
+      box.append(new Gtk.Label({ label: text }));
+      btn.set_child(box);
+    };
+    withIcon(ipBtn, 'map-pin', T('تشخیص'));
+    ipBtn.tooltip_text = T('فقط با کلیک شما، یک درخواست به ipwho.is ارسال می‌شود. دقت در حد شهر است');
+    withIcon(selectCity, 'list', T('فهرست شهرها'));
+    const pickRow = new Adw.ActionRow({ title: T('انتخاب مکان'), subtitle: T('تشخیص با IP (یک درخواست به ipwho.is) یا انتخاب از فهرست') });
+    [selectCity, ipBtn].forEach((b) => { b.valign = Gtk.Align.CENTER; pickRow.add_suffix(b); });
+    locGroup.add(pickRow);
     this._buttonRow(methodGroup, T('تنظیمات پیشرفته'), T('نمایش، اعلان، پخش و صدای اذان برای هر وقت'), prayTimeSetting);
     this._buttonRow(azanGroup, T('آزمایش صداها'), T('فقط برای شنیدن است و در تنظیمات ذخیره نمی‌شود'), playSounds);
 
